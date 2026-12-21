@@ -60,7 +60,7 @@
     </div>
   </section>
 
-  <!-- ================= MAIN APP (Clean & Focused) ================= -->
+  <!-- ================= MAIN APP ================= -->
   <div id="app-shell" class="hidden">
     <header class="app-header">
       <div class="header-inner">
@@ -68,9 +68,8 @@
           <img src="assets/nist-crest.svg" alt="NIST Crest" />
           <div>
             <div class="brand-name">FixMyCampus</div>
-            <div class="brand-sub">NIST College</div>
+            <div class="brand-sub" id="brand-sub-text">NIST College</div>
           </div>
-          <!-- Hidden sync elements kept for JS compatibility -->
           <span id="sync-dot" class="hidden"></span>
           <span id="sync-label" class="hidden"></span>
         </div>
@@ -83,40 +82,41 @@
             <span id="user-chip-name" class="user-chip-name"></span>
           </div>
           <button type="button" id="btn-logout" class="btn btn-ghost btn-sm" data-i18n="logout">Logout</button>
+          <!-- Student-only Report button -->
           <button type="button" id="btn-new-issue" class="btn btn-primary btn-sm header-report-btn">
             <span>+</span>
             <span data-i18n="reportBtn">Report</span>
+          </button>
+          <!-- Faculty-only Print Repair List button -->
+          <button type="button" id="btn-print-list" class="btn btn-faculty btn-sm hidden">
+            <span>🖨</span>
+            <span data-i18n="printListBtn">Repair List</span>
           </button>
         </div>
       </div>
     </header>
 
     <main class="container">
-      <!-- Compact Role Context + Counts (replaces bulky banner + 4 tall cards) -->
+      <!-- Dynamic Role Top Bar -->
       <div class="board-top">
         <div>
           <h2 id="banner-title" class="board-heading">Campus Issues</h2>
-          <p id="banner-desc" class="board-sub">Vote ▲ Repair Karo on what matters most.</p>
+          <p id="banner-desc" class="board-sub">Vote ▲ Repair Karo on what should be fixed first.</p>
         </div>
         <div id="stats-row" class="stats-inline"></div>
       </div>
-      <!-- Hidden CTA kept for JS listener safety -->
-      <button type="button" id="banner-cta" class="hidden"></button>
-      <div id="role-banner" class="hidden"></div>
 
-      <!-- Compact Filter Row -->
+      <!-- Faculty-only compact Block Pending Strip -->
+      <div id="faculty-block-strip" class="block-strip hidden"></div>
+
+      <!-- Dynamic Role Tabs & Search -->
       <div class="toolbar-minimal">
         <div class="search-wrap">
           <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="search-input" type="search" placeholder="Search room or issue..." />
         </div>
 
-        <div class="seg-tabs" role="tablist" aria-label="Filter by status">
-          <button type="button" class="seg-tab active" data-status="All" data-i18n="stAll">All</button>
-          <button type="button" class="seg-tab" data-status="Pending" data-i18n="stPending">Pending</button>
-          <button type="button" class="seg-tab" data-status="In Progress" data-i18n="stProgress">Active</button>
-          <button type="button" class="seg-tab" data-status="Fixed" data-i18n="stFixed">Fixed</button>
-        </div>
+        <div id="role-seg-tabs" class="seg-tabs" role="tablist" aria-label="Filter issues"></div>
 
         <div class="select-pair">
           <select id="bldg-select" class="select-clean" aria-label="Filter by building">
@@ -128,17 +128,16 @@
           </select>
         </div>
       </div>
-      <div id="bldg-pills" class="hidden"></div>
 
-      <!-- Photo-First Issues Feed -->
+      <!-- Issues Feed (Student cards vs Faculty action cards) -->
       <div id="feed-grid" class="feed-grid"></div>
     </main>
 
-    <!-- Floating Camera Report Button (Mobile) -->
+    <!-- Student-only Floating Camera Report Button (Mobile) -->
     <button type="button" id="mobile-fab" class="mobile-fab">📷 <span data-i18n="reportBtn">Report</span></button>
   </div>
 
-  <!-- ================= REPORT ISSUE MODAL (Essentials Only) ================= -->
+  <!-- ================= REPORT ISSUE MODAL (Student Only) ================= -->
   <div id="report-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
     <div class="modal">
       <div class="modal-head">
@@ -232,6 +231,20 @@
   <!-- ================= ISSUE DETAIL & SIR DECISION MODAL ================= -->
   <div id="detail-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Issue details">
     <div class="modal" style="max-width:600px" id="detail-modal"></div>
+  </div>
+
+  <!-- ================= FACULTY PRINTABLE REPAIR LIST ================= -->
+  <div id="print-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Repair list">
+    <div class="modal" style="max-width:760px">
+      <div class="modal-head no-print">
+        <h2 style="font-size:17px;font-weight:800">Maintenance Repair List</h2>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="btn-do-print" class="btn btn-faculty btn-sm">Print</button>
+          <button type="button" class="close-btn" id="print-close" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="print-list-body"></div>
+    </div>
   </div>
 
   <!-- Toasts -->

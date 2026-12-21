@@ -85,6 +85,7 @@
       enterBtn: 'Login →',
       demoLabel: 'Quick Demo Accounts (1-Click)',
       logout: 'Logout',
+      printListBtn: 'Repair List',
       reportBtn: 'Report',
       snapBtn: 'Snap & Report',
       stAll: 'All', stPending: 'Pending', stProgress: 'Active', stFixed: 'Fixed',
@@ -118,6 +119,7 @@
       enterBtn: 'लॉगिन →',
       demoLabel: 'तुरंत डेमो लॉगिन (1-क्लिक)',
       logout: 'लॉगआउट',
+      printListBtn: 'रिपेयर लिस्ट',
       reportBtn: 'समस्या डालें',
       snapBtn: 'फ़ोटो डालें',
       stAll: 'सभी', stPending: 'पेंडिंग', stProgress: 'जारी', stFixed: 'ठीक',
@@ -326,6 +328,7 @@
 
   function showApp() {
     if (!currentUser) {
+      document.body.classList.remove('is-faculty');
       $('login-screen').classList.remove('hidden');
       $('app-shell').classList.add('hidden');
       return;
@@ -334,21 +337,78 @@
     $('app-shell').classList.remove('hidden');
 
     const isFac = currentUser.role === 'faculty';
+    document.body.classList.toggle('is-faculty', isFac);
+    $('brand-sub-text').textContent = isFac ? 'Faculty Admin' : 'NIST College';
+
     $('user-chip').classList.toggle('faculty', isFac);
     $('user-chip-id').textContent = isFac ? '🎓 SIR' : currentUser.id;
-    $('user-chip-name').textContent = isFac ? 'Faculty Admin' : `· ${currentUser.name}`;
+    $('user-chip-name').textContent = isFac ? '' : `· ${currentUser.name}`;
 
-    $('role-banner').classList.toggle('faculty-mode', isFac);
+    // Role-specific header & floating actions
+    $('btn-new-issue').classList.toggle('hidden', isFac);
+    $('mobile-fab').classList.toggle('hidden', isFac);
+    $('btn-print-list').classList.toggle('hidden', !isFac);
+
+    // Role-specific default tab & heading
+    filterBldg = 'All';
+    filterStatus = isFac ? 'Pending' : 'All';
+    sortBy = 'votes';
+
     if (isFac) {
-      $('banner-title').textContent = lang === 'hi' ? 'सर रिव्यू पैनल' : 'Faculty Review';
-      $('banner-desc').textContent = lang === 'hi' ? 'सबसे ज़्यादा वोट वाली समस्याएँ ऊपर हैं।' : 'Top-voted issues appear first.';
+      $('banner-title').textContent = lang === 'hi' ? 'सर डैशबोर्ड' : 'Faculty Dashboard';
+      $('banner-desc').textContent = lang === 'hi' ? 'सबसे ज़्यादा वोट वाली समस्याएँ ऊपर हैं — सीधे Approve या Fixed चुनें।' : 'Highest-voted requests first — approve, mark fixed, or add notes.';
     } else {
-      $('banner-title').textContent = lang === 'hi' ? 'कैंपस की समस्याएँ' : 'Campus Issues';
-      $('banner-desc').textContent = lang === 'hi' ? 'पहले ठीक कराने के लिए ▲ रिपेयर करो वोट दें।' : 'Vote ▲ Repair Karo on what should be fixed first.';
+      $('banner-title').textContent = lang === 'hi' ? 'कैंपस समस्याएँ' : 'Campus Issues';
+      $('banner-desc').textContent = lang === 'hi' ? 'फ़ोटो डालें या ▲ रिपेयर करो वोट दें।' : 'Vote ▲ Repair Karo on what should be fixed first.';
     }
 
     $('report-as-hint').textContent = `Posting as ${currentUser.id} (${currentUser.name})`;
     renderApp();
+  }
+
+  async function quickDecide(id, status) {
+    const i = issues.find(x => x.id === id);
+    if (!i) return;
+    i.status = status;
+    if (apiOnline) {
+      await fetch(`/api/issues/${encodeURIComponent(id)}/decision`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, facultyRemark: i.facultyRemark || '' })
+      }).catch(() => {});
+    }
+    saveIssues();
+    renderApp();
+    showToast(`${i.id} → ${status}`, 'success');
+  }
+
+  function openPrintRepairList() {
+    const open = issues
+      .filter(i => i.status === 'Pending' || i.status === 'In Progress')
+      .sort((a, b) => (b.votes - a.votes));
+    const dateStr = new Date().toLocaleDateString('en-IN', { dateStyle: 'medium' });
+    $('print-list-body').innerHTML = `
+      <div style="margin-bottom:10px">
+        <strong style="font-size:15px">NIST College — Campus Repair Queue</strong>
+        <div class="muted" style="font-size:12px">Generated ${esc(dateStr)} · ${open.length} pending/active items sorted by student votes</div>
+      </div>
+      ${open.length ? `
+        <table class="print-table">
+          <thead><tr><th>ID</th><th>Location</th><th>Issue</th><th>Votes</th><th>Status</th></tr></thead>
+          <tbody>
+            ${open.map(i => `
+              <tr>
+                <td class="mono">${esc(i.id)}</td>
+                <td><strong>${esc(i.building)}</strong> · ${esc(i.room)}</td>
+                <td>${esc(i.title)}${i.facultyRemark ? `<div class="muted" style="font-size:11px">Note: ${esc(i.facultyRemark)}</div>` : ''}</td>
+                <td class="tabular">▲ ${i.votes}</td>
+                <td>${esc(i.status)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      ` : `<div class="muted">No pending or active repairs right now.</div>`}
+    `;
+    $('print-overlay').classList.remove('hidden');
   }
 
   // ================= RENDER FEED =================
@@ -362,31 +422,88 @@
   }
 
   function renderApp() {
-    // Stats
+    const isFac = currentUser && currentUser.role === 'faculty';
     const total = issues.length;
     const pending = issues.filter(i => i.status === 'Pending').length;
     const prog = issues.filter(i => i.status === 'In Progress').length;
     const fixed = issues.filter(i => i.status === 'Fixed').length;
-    $('stats-row').innerHTML = `
-      <span class="stat-chip"><strong>${total}</strong> ${lang === 'hi' ? 'कुल' : 'Total'}</span>
-      <span class="stat-chip warn"><strong>${pending}</strong> ${lang === 'hi' ? 'पेंडिंग' : 'Pending'}</span>
-      <span class="stat-chip info"><strong>${prog}</strong> ${lang === 'hi' ? 'जारी' : 'Active'}</span>
-      <span class="stat-chip ok"><strong>${fixed}</strong> ${lang === 'hi' ? 'ठीक' : 'Fixed'}</span>
-    `;
+    const totalVotes = issues.reduce((s, i) => s + (i.votes || 0), 0);
+    const mine = currentUser ? issues.filter(i => i.reporterId === currentUser.id).length : 0;
 
-    // Compact building dropdown
+    // Role-specific inline stats
+    if (isFac) {
+      $('stats-row').innerHTML = `
+        <span class="stat-chip warn"><strong>${pending}</strong> ${lang === 'hi' ? 'रिव्यू बाकी' : 'To Review'}</span>
+        <span class="stat-chip info"><strong>${prog}</strong> ${lang === 'hi' ? 'जारी' : 'In Repair'}</span>
+        <span class="stat-chip ok"><strong>${fixed}</strong> ${lang === 'hi' ? 'ठीक' : 'Fixed'}</span>
+        <span class="stat-chip"><strong>${totalVotes}</strong> ${lang === 'hi' ? 'वोट' : 'Votes'}</span>
+      `;
+    } else {
+      $('stats-row').innerHTML = `
+        <span class="stat-chip"><strong>${mine}</strong> ${lang === 'hi' ? 'मेरी रिपोर्ट' : 'Mine'}</span>
+        <span class="stat-chip warn"><strong>${pending}</strong> ${lang === 'hi' ? 'पेंडिंग' : 'Pending'}</span>
+        <span class="stat-chip ok"><strong>${fixed}</strong> ${lang === 'hi' ? 'ठीक' : 'Fixed'}</span>
+      `;
+    }
+
+    // Faculty-only Block Pending Summary Strip
+    const strip = $('faculty-block-strip');
+    if (isFac) {
+      const counts = {};
+      issues.filter(i => i.status === 'Pending').forEach(i => { counts[i.building] = (counts[i.building] || 0) + 1; });
+      const entries = Object.entries(counts);
+      if (entries.length) {
+        strip.classList.remove('hidden');
+        strip.innerHTML = `<span class="block-strip-label">${lang === 'hi' ? 'पेंडिंग ब्लॉक:' : 'Pending by block:'}</span>` +
+          entries.map(([b, c]) => `<button type="button" class="block-alert-chip ${filterBldg === b ? 'active' : ''}" data-blk="${esc(b)}">${esc(b)} (${c})</button>`).join('');
+        strip.querySelectorAll('[data-blk]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            filterBldg = filterBldg === btn.dataset.blk ? 'All' : btn.dataset.blk;
+            filterStatus = 'Pending';
+            renderApp();
+          });
+        });
+      } else {
+        strip.classList.add('hidden');
+      }
+    } else {
+      strip.classList.add('hidden');
+    }
+
+    // Role-specific segmented tabs
+    const tabs = isFac
+      ? [
+          { id: 'Pending', label: lang === 'hi' ? `रिव्यू (${pending})` : `Needs Review (${pending})` },
+          { id: 'In Progress', label: lang === 'hi' ? 'जारी' : 'In Repair' },
+          { id: 'Fixed', label: lang === 'hi' ? 'ठीक' : 'Fixed' },
+          { id: 'All', label: lang === 'hi' ? 'सभी' : 'All' }
+        ]
+      : [
+          { id: 'All', label: lang === 'hi' ? 'सभी' : 'All Issues' },
+          { id: 'Mine', label: lang === 'hi' ? `मेरी (${mine})` : `My Reports (${mine})` },
+          { id: 'In Progress', label: lang === 'hi' ? 'जारी' : 'Active' },
+          { id: 'Fixed', label: lang === 'hi' ? 'ठीक' : 'Fixed' }
+        ];
+    const tabWrap = $('role-seg-tabs');
+    tabWrap.innerHTML = tabs.map(t =>
+      `<button type="button" class="seg-tab ${filterStatus === t.id ? 'active' : ''}" data-rtab="${t.id}">${esc(t.label)}</button>`
+    ).join('');
+    tabWrap.querySelectorAll('[data-rtab]').forEach(btn => {
+      btn.addEventListener('click', () => { filterStatus = btn.dataset.rtab; renderApp(); });
+    });
+
+    // Building dropdown
     const bSel = $('bldg-select');
     if (bSel && bSel.options.length <= 1) {
-      bSel.innerHTML = BUILDINGS.map(b =>
-        `<option value="${esc(b)}">${b === 'All' ? 'All Blocks' : esc(b)}</option>`
-      ).join('');
+      bSel.innerHTML = BUILDINGS.map(b => `<option value="${esc(b)}">${b === 'All' ? 'All Blocks' : esc(b)}</option>`).join('');
     }
     if (bSel) bSel.value = filterBldg;
 
-    // Filtered + Sorted list
+    // Filter + sort
     const q = ($('search-input').value || '').trim().toLowerCase();
     const list = issues.filter(i => {
-      if (filterStatus !== 'All' && i.status !== filterStatus) return false;
+      if (filterStatus === 'Mine' && (!currentUser || i.reporterId !== currentUser.id)) return false;
+      if (filterStatus !== 'All' && filterStatus !== 'Mine' && i.status !== filterStatus) return false;
       if (filterBldg !== 'All' && i.building !== filterBldg) return false;
       if (q) {
         const hay = `${i.title} ${i.note} ${i.building} ${i.room} ${i.category} ${i.reporterId} ${i.reporterName}`.toLowerCase();
@@ -399,12 +516,11 @@
     });
 
     const dict = I18N[lang] || I18N.en;
-    const isFac = currentUser && currentUser.role === 'faculty';
     const topVoteId = sortBy === 'votes' && list.length && list[0].status !== 'Fixed' ? list[0].id : null;
-
     const grid = $('feed-grid');
+
     if (!list.length) {
-      grid.innerHTML = `<div class="empty-state"><div style="font-size:32px;margin-bottom:8px">📷</div><strong>No issues found here.</strong><p style="margin-top:4px;font-size:12.5px">Try changing the filter or click Report Issue to upload a new photo.</p></div>`;
+      grid.innerHTML = `<div class="empty-state"><div style="font-size:30px;margin-bottom:8px">${isFac && filterStatus === 'Pending' ? '✅' : '📷'}</div><strong>${isFac && filterStatus === 'Pending' ? 'All caught up — no pending issues!' : filterStatus === 'Mine' ? 'You have not reported any issues yet.' : 'No issues found.'}</strong></div>`;
       return;
     }
 
@@ -413,6 +529,25 @@
       const voters = i.voters || [];
       const voted = currentUser && voters.includes(currentUser.id);
       const remarkCls = i.status === 'In Progress' ? 'progress' : i.status === 'Rejected' ? 'rejected' : '';
+
+      const footerHtml = isFac
+        ? `
+          <span class="faculty-vote-badge ${i.votes >= 12 && i.status === 'Pending' ? 'urgent' : ''}">▲ ${i.votes} votes</span>
+          <div class="fac-actions">
+            ${i.status === 'Pending' ? `<button type="button" class="btn btn-primary btn-sm" data-quick="${esc(i.id)}" data-qstatus="In Progress">Approve</button>` : ''}
+            ${(i.status === 'Pending' || i.status === 'In Progress') ? `<button type="button" class="btn btn-success btn-sm" data-quick="${esc(i.id)}" data-qstatus="Fixed">Fixed ✓</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" data-open="${esc(i.id)}">${i.status === 'Pending' || i.status === 'In Progress' ? 'Note' : 'View'}</button>
+          </div>
+        `
+        : `
+          <button type="button" class="vote-btn ${voted ? 'voted' : ''}" data-vote="${esc(i.id)}" title="${voted ? 'Remove your vote' : 'Vote to repair this first'}">
+            <span>${voted ? '✓' : '▲'}</span>
+            <span>${voted ? dict.votedBtn : dict.voteBtn}</span>
+            <span class="vote-count">${i.votes}</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-open="${esc(i.id)}">View Photo</button>
+        `;
+
       return `
         <article class="issue-card">
           <div class="card-photo-wrap" data-open="${esc(i.id)}">
@@ -421,7 +556,7 @@
               <span class="status-badge ${sm.cls}">${esc(sm.label)}</span>
               <span class="cat-badge">${esc(i.category)}</span>
             </div>
-            ${i.id === topVoteId ? `<span class="rank-badge">🔥 #1 Most Voted</span>` : ''}
+            ${i.id === topVoteId ? `<span class="rank-badge">🔥 #1 Priority</span>` : ''}
           </div>
           <div class="card-body">
             <span class="card-loc">📍 ${esc(i.building)} · ${esc(i.room)}</span>
@@ -434,21 +569,13 @@
             </div>
             ${i.facultyRemark ? `<div class="sir-remark ${remarkCls}"><strong>Sir's Note:</strong> ${esc(i.facultyRemark)}</div>` : ''}
           </div>
-          <div class="card-foot">
-            <button type="button" class="vote-btn ${voted ? 'voted' : ''}" data-vote="${esc(i.id)}" title="${voted ? 'Remove your vote' : 'Vote to repair this first'}">
-              <span>${voted ? '✓' : '▲'}</span>
-              <span>${voted ? dict.votedBtn : dict.voteBtn}</span>
-              <span class="vote-count">${i.votes}</span>
-            </button>
-            <button type="button" class="btn ${isFac ? 'btn-primary' : 'btn-secondary'} btn-sm" data-open="${esc(i.id)}">
-              ${isFac ? 'Review / Decide' : 'View Photo'}
-            </button>
-          </div>
+          <div class="card-foot">${footerHtml}</div>
         </article>
       `;
     }).join('');
 
     grid.querySelectorAll('[data-vote]').forEach(btn => btn.addEventListener('click', () => toggleVote(btn.dataset.vote)));
+    grid.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', () => quickDecide(btn.dataset.quick, btn.dataset.qstatus)));
     grid.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.open)));
   }
 
@@ -522,11 +649,9 @@
 
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
           <span class="card-loc">📍 ${esc(i.building)} · ${esc(i.room)}</span>
-          <button type="button" class="vote-btn ${voted ? 'voted' : ''}" id="detail-vote-btn">
-            <span>${voted ? '✓' : '▲'}</span>
-            <span>${voted ? 'Voted' : 'Repair Karo'}</span>
-            <span class="vote-count">${i.votes}</span>
-          </button>
+          ${isFac
+            ? `<span class="faculty-vote-badge ${i.votes >= 12 ? 'urgent' : ''}">▲ ${i.votes} student votes</span>`
+            : `<button type="button" class="vote-btn ${voted ? 'voted' : ''}" id="detail-vote-btn"><span>${voted ? '✓' : '▲'}</span><span>${voted ? 'Voted' : 'Repair Karo'}</span><span class="vote-count">${i.votes}</span></button>`}
         </div>
 
         ${i.note ? `<p style="font-size:13.5px;color:var(--text-sec);line-height:1.55">${esc(i.note)}</p>` : ''}
@@ -550,6 +675,7 @@
               <button type="button" class="btn btn-primary btn-sm" data-decide="In Progress">🔧 Approve &amp; Repair</button>
               <button type="button" class="btn btn-success btn-sm" data-decide="Fixed">✓ Mark Fixed</button>
               <button type="button" class="btn btn-danger-outline btn-sm" data-decide="Rejected">✕ Reject</button>
+              ${i.status !== 'Pending' ? `<button type="button" class="btn btn-secondary btn-sm" data-decide="Pending">↺ Reopen</button>` : ''}
             </div>
           </div>
         ` : `<div class="muted" style="font-size:12px;text-align:center">Sir reviews student-voted issues from the <strong>Faculty / Sir Login</strong> tab.</div>`}
@@ -563,7 +689,7 @@
     $('detail-overlay').classList.remove('hidden');
     $('detail-close').addEventListener('click', closeDetail);
     $('detail-done').addEventListener('click', closeDetail);
-    $('detail-vote-btn').addEventListener('click', async () => { await toggleVote(i.id); openDetail(i.id); });
+    if ($('detail-vote-btn')) $('detail-vote-btn').addEventListener('click', async () => { await toggleVote(i.id); openDetail(i.id); });
 
     $('detail-modal').querySelectorAll('[data-decide]').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -674,7 +800,10 @@
 
     $('btn-logout').addEventListener('click', () => { saveUser(null); showApp(); });
     $('btn-new-issue').addEventListener('click', openReportModal);
-    $('banner-cta').addEventListener('click', openReportModal);
+    if ($('btn-print-list')) $('btn-print-list').addEventListener('click', openPrintRepairList);
+    if ($('btn-do-print')) $('btn-do-print').addEventListener('click', () => window.print());
+    if ($('print-close')) $('print-close').addEventListener('click', () => $('print-overlay').classList.add('hidden'));
+    if ($('print-overlay')) $('print-overlay').addEventListener('click', (e) => { if (e.target.id === 'print-overlay') $('print-overlay').classList.add('hidden'); });
     $('mobile-fab').addEventListener('click', openReportModal);
     $('report-close').addEventListener('click', closeReportModal);
     $('report-cancel').addEventListener('click', closeReportModal);
@@ -784,7 +913,7 @@
     $('report-overlay').addEventListener('click', (e) => { if (e.target.id === 'report-overlay') closeReportModal(); });
     $('detail-overlay').addEventListener('click', (e) => { if (e.target.id === 'detail-overlay') closeDetail(); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeReportModal(); closeDetail(); }
+      if (e.key === 'Escape') { closeReportModal(); closeDetail(); if ($('print-overlay')) $('print-overlay').classList.add('hidden'); }
     });
 
     showApp();
