@@ -71,20 +71,23 @@
 
   const I18N = {
     en: {
+      loginTagline: 'NIST College · Report & Vote',
+      lblYourName: 'Name (optional)',
+      lblPw: 'Password',
       loginHeadline: 'Snap the problem. Share the room. Vote to fix it first.',
       loginDesc: 'A simple campus board where students log in with their Student ID, upload a photo of broken lights, projectors, coolers, or desks, and vote so faculty can prioritize repairs.',
       step1: 'Log in using your Student ID',
       step2: 'Take / upload photo + enter Room Location',
       step3: 'Students vote ▲ Repair Karo — Sir decides & updates',
       signInTitle: 'Sign In',
-      tabStudent: 'Student ID Login',
-      tabFaculty: 'Faculty / Sir Login',
-      enterBtn: 'Continue to Campus Board →',
+      tabStudent: 'Student',
+      tabFaculty: 'Faculty / Sir',
+      enterBtn: 'Login →',
       demoLabel: 'Quick Demo Accounts (1-Click)',
       logout: 'Logout',
-      reportBtn: 'Report Issue',
+      reportBtn: 'Report',
       snapBtn: 'Snap & Report',
-      stAll: 'All', stPending: 'Pending', stProgress: 'In Progress', stFixed: 'Fixed ✓',
+      stAll: 'All', stPending: 'Pending', stProgress: 'Active', stFixed: 'Fixed',
       modalTitle: 'Report Campus Issue',
       modalSub: 'Take a photo and tell us the room. That\'s it!',
       lblPhoto: '1. Photo of the Problem *',
@@ -98,20 +101,26 @@
       votedBtn: 'Voted'
     },
     hi: {
+      loginTagline: 'NIST College · Report & Vote',
+      lblYourName: 'Name (optional)',
+      lblPw: 'Password',
+      loginTagline: 'NIST कॉलेज · रिपोर्ट और वोट',
+      lblYourName: 'नाम (वैकल्पिक)',
+      lblPw: 'पासवर्ड',
       loginHeadline: 'फ़ोटो क्लिक करें। रूम बताएं। वोट करके पहले ठीक कराएं।',
       loginDesc: 'अपने Student ID से लॉगिन करें, खराब लाइट, प्रोजेक्टर, कूलर या बेंच की फ़ोटो और लोकेशन अपलोड करें। सभी छात्र वोट करेंगे ताकि सर पहले ज़रूरी काम ठीक करवाएं।',
       step1: 'अपने Student ID से लॉगिन करें',
       step2: 'फ़ोटो खींचें / अपलोड करें + रूम नंबर लिखें',
       step3: 'सभी छात्र ▲ रिपेयर करो वोट दें — सर फैसला करेंगे',
       signInTitle: 'लॉगिन करें',
-      tabStudent: 'स्टूडेंट ID लॉगिन',
-      tabFaculty: 'फैकल्टी / सर लॉगिन',
-      enterBtn: 'कैंपस बोर्ड खोलें →',
+      tabStudent: 'स्टूडेंट',
+      tabFaculty: 'फैकल्टी / सर',
+      enterBtn: 'लॉगिन →',
       demoLabel: 'तुरंत डेमो लॉगिन (1-क्लिक)',
       logout: 'लॉगआउट',
       reportBtn: 'समस्या डालें',
       snapBtn: 'फ़ोटो डालें',
-      stAll: 'सभी', stPending: 'पेंडिंग', stProgress: 'काम जारी', stFixed: 'ठीक हो गया ✓',
+      stAll: 'सभी', stPending: 'पेंडिंग', stProgress: 'जारी', stFixed: 'ठीक',
       modalTitle: 'कैंपस की समस्या रिपोर्ट करें',
       modalSub: 'बस फ़ोटो और रूम नंबर डालें — बाकी सर देखेंगे!',
       lblPhoto: '1. समस्या की फ़ोटो *',
@@ -270,7 +279,7 @@
     document.querySelectorAll('.role-tab').forEach(t => t.classList.toggle('active', t.dataset.loginRole === role));
     $('student-extra').classList.toggle('hidden', role !== 'student');
     $('faculty-pw-wrap').classList.toggle('hidden', role !== 'faculty');
-    $('l-id-label').textContent = role === 'student' ? 'Student ID *' : 'Faculty / Sir ID *';
+    $('l-id-label').textContent = role === 'student' ? 'Student ID' : 'Faculty ID';
     $('l-id').placeholder = role === 'student' ? 'e.g., 22ECE045' : 'e.g., FACULTY01';
     $('login-error').classList.add('hidden');
   }
@@ -331,11 +340,11 @@
 
     $('role-banner').classList.toggle('faculty-mode', isFac);
     if (isFac) {
-      $('banner-title').textContent = lang === 'hi' ? 'सर रिव्यू पैनल — सबसे ज़्यादा वोट वाली समस्याएँ ऊपर हैं' : 'Faculty Review Panel — Top student-voted issues appear first';
-      $('banner-desc').textContent = lang === 'hi' ? 'फ़ोटो और रूम नंबर देखकर तय करें: Approve करें, Fixed ✓ मार्क करें या छात्रों के लिए नोट लिखें।' : 'Review the student photos and room locations, then approve repairs, mark fixed, or add a note for students.';
+      $('banner-title').textContent = lang === 'hi' ? 'सर रिव्यू पैनल' : 'Faculty Review';
+      $('banner-desc').textContent = lang === 'hi' ? 'सबसे ज़्यादा वोट वाली समस्याएँ ऊपर हैं।' : 'Top-voted issues appear first.';
     } else {
-      $('banner-title').textContent = lang === 'hi' ? 'टूटी लाइट, प्रोजेक्टर या बेंच की फ़ोटो डालें — सभी वोट करेंगे!' : 'Report a broken light, projector, or desk — let students vote!';
-      $('banner-desc').textContent = lang === 'hi' ? 'बस फ़ोटो और रूम नंबर भेजें। जिस समस्या पर ज़्यादा ▲ रिपेयर करो वोट होंगे, सर उसे पहले ठीक करवाएंगे।' : 'Upload a photo with the exact room number. Tap ▲ Repair Karo on issues that matter most so Sir fixes them first.';
+      $('banner-title').textContent = lang === 'hi' ? 'कैंपस की समस्याएँ' : 'Campus Issues';
+      $('banner-desc').textContent = lang === 'hi' ? 'पहले ठीक कराने के लिए ▲ रिपेयर करो वोट दें।' : 'Vote ▲ Repair Karo on what should be fixed first.';
     }
 
     $('report-as-hint').textContent = `Posting as ${currentUser.id} (${currentUser.name})`;
@@ -359,19 +368,20 @@
     const prog = issues.filter(i => i.status === 'In Progress').length;
     const fixed = issues.filter(i => i.status === 'Fixed').length;
     $('stats-row').innerHTML = `
-      <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'कुल समस्याएँ' : 'Total Reported'}</div><div class="stat-val">${total}</div></div><div class="stat-icon">📋</div></div>
-      <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'पेंडिंग (वोट जारी)' : 'Pending Review'}</div><div class="stat-val" style="color:var(--warning)">${pending}</div></div><div class="stat-icon">🗳</div></div>
-      <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'काम जारी है' : 'Being Repaired'}</div><div class="stat-val" style="color:var(--primary)">${prog}</div></div><div class="stat-icon">🔧</div></div>
-      <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'ठीक हो गया' : 'Fixed ✓'}</div><div class="stat-val" style="color:var(--success)">${fixed}</div></div><div class="stat-icon">✅</div></div>
+      <span class="stat-chip"><strong>${total}</strong> ${lang === 'hi' ? 'कुल' : 'Total'}</span>
+      <span class="stat-chip warn"><strong>${pending}</strong> ${lang === 'hi' ? 'पेंडिंग' : 'Pending'}</span>
+      <span class="stat-chip info"><strong>${prog}</strong> ${lang === 'hi' ? 'जारी' : 'Active'}</span>
+      <span class="stat-chip ok"><strong>${fixed}</strong> ${lang === 'hi' ? 'ठीक' : 'Fixed'}</span>
     `;
 
-    // Building filter pills
-    $('bldg-pills').innerHTML = BUILDINGS.map(b =>
-      `<button type="button" class="pill ${filterBldg === b ? 'active' : ''}" data-bldg="${esc(b)}">${esc(b)}</button>`
-    ).join('');
-    $('bldg-pills').querySelectorAll('[data-bldg]').forEach(btn => {
-      btn.addEventListener('click', () => { filterBldg = btn.dataset.bldg; renderApp(); });
-    });
+    // Compact building dropdown
+    const bSel = $('bldg-select');
+    if (bSel && bSel.options.length <= 1) {
+      bSel.innerHTML = BUILDINGS.map(b =>
+        `<option value="${esc(b)}">${b === 'All' ? 'All Blocks' : esc(b)}</option>`
+      ).join('');
+    }
+    if (bSel) bSel.value = filterBldg;
 
     // Filtered + Sorted list
     const q = ($('search-input').value || '').trim().toLowerCase();
@@ -672,6 +682,7 @@
     // Filter controls
     $('search-input').addEventListener('input', renderApp);
     $('sort-select').addEventListener('change', (e) => { sortBy = e.target.value; renderApp(); });
+    if ($('bldg-select')) $('bldg-select').addEventListener('change', (e) => { filterBldg = e.target.value; renderApp(); });
     document.querySelectorAll('.seg-tab').forEach(t => t.addEventListener('click', () => {
       filterStatus = t.dataset.status;
       document.querySelectorAll('.seg-tab').forEach(x => x.classList.toggle('active', x === t));

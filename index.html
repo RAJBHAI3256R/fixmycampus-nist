@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FixMyCampus — NIST Student Issue &amp; Voting Board</title>
-  <meta name="description" content="Log in with your Student ID, snap a photo of any classroom or campus issue with its room location, and vote on what should be repaired first." />
+  <title>FixMyCampus — NIST College</title>
+  <meta name="description" content="Snap a photo of any campus issue, share the room location, and vote on what to repair first." />
   <meta name="theme-color" content="#0f2d59" />
   <link rel="icon" type="image/svg+xml" href="assets/nist-crest.svg" />
   <link rel="manifest" href="manifest.json" />
@@ -12,91 +12,55 @@
 </head>
 <body>
 
-  <!-- ================= LOGIN SCREEN ================= -->
+  <!-- ================= LOGIN SCREEN (Essentials Only) ================= -->
   <section id="login-screen" class="login-screen">
-    <div class="login-card">
-      <div class="login-brand">
-        <div>
-          <div class="login-logo-row">
-            <img src="assets/nist-crest.svg" alt="NIST FixMyCampus logo" />
-            <div>
-              <div style="font-size:17px;font-weight:800;letter-spacing:-0.02em">FixMyCampus</div>
-              <div style="font-size:12px;color:#cbd5e1">NIST College</div>
-            </div>
-          </div>
-          <h1 data-i18n="loginHeadline">Snap the problem. Share the room. Vote to fix it first.</h1>
-          <p data-i18n="loginDesc">A simple campus board where students log in with their Student ID, upload a photo of broken lights, projectors, coolers, or desks, and vote so faculty can prioritize repairs.</p>
-        </div>
-
-        <div class="login-steps">
-          <div class="login-step"><span class="step-num">1</span><span data-i18n="step1">Log in using your Student ID</span></div>
-          <div class="login-step"><span class="step-num">2</span><span data-i18n="step2">Take / upload photo + enter Room Location</span></div>
-          <div class="login-step"><span class="step-num">3</span><span data-i18n="step3">Students vote ▲ Repair Karo — Sir decides &amp; updates</span></div>
-        </div>
+    <div class="login-card-minimal">
+      <div class="login-head-minimal">
+        <img src="assets/nist-crest.svg" alt="NIST Logo" class="login-crest" />
+        <h1>FixMyCampus</h1>
+        <p data-i18n="loginTagline">NIST College · Report &amp; Vote</p>
       </div>
 
-      <div class="login-form-pane">
-        <div class="login-top-row">
-          <h2 style="font-size:18px;font-weight:800" data-i18n="signInTitle">Sign In</h2>
-          <div style="display:flex;gap:6px">
-            <button type="button" id="login-lang-btn" class="btn btn-secondary btn-sm">हिन्दी</button>
-            <button type="button" id="login-theme-btn" class="btn-icon" style="width:32px;height:32px" aria-label="Toggle theme">🌙</button>
-          </div>
+      <div class="role-tabs" role="tablist">
+        <button type="button" class="role-tab active" data-login-role="student" data-i18n="tabStudent">Student</button>
+        <button type="button" class="role-tab" data-login-role="faculty" data-i18n="tabFaculty">Faculty / Sir</button>
+      </div>
+
+      <form id="login-form" class="login-form-minimal">
+        <div class="field">
+          <label for="l-id" id="l-id-label">Student ID</label>
+          <input id="l-id" type="text" required placeholder="e.g., 22ECE045" autocomplete="username" />
         </div>
 
-        <div class="role-tabs" role="tablist">
-          <button type="button" class="role-tab active" data-login-role="student" data-i18n="tabStudent">Student ID Login</button>
-          <button type="button" class="role-tab" data-login-role="faculty" data-i18n="tabFaculty">Faculty / Sir Login</button>
+        <div id="student-extra" class="field">
+          <label for="l-name" data-i18n="lblYourName">Name (optional)</label>
+          <input id="l-name" type="text" placeholder="e.g., Aarav Sharma" />
+          <input id="l-dept" type="hidden" value="ECE" />
         </div>
 
-        <form id="login-form" style="display:flex;flex-direction:column;gap:12px">
-          <div class="field">
-            <label for="l-id" id="l-id-label">Student ID *</label>
-            <input id="l-id" type="text" required placeholder="e.g., 22ECE045" autocomplete="username" />
-          </div>
-
-          <div id="student-extra" class="field-row">
-            <div class="field">
-              <label for="l-name">Your Name</label>
-              <input id="l-name" type="text" placeholder="e.g., Aarav Sharma" />
-            </div>
-            <div class="field">
-              <label for="l-dept">Department</label>
-              <select id="l-dept">
-                <option value="ECE">ECE</option>
-                <option value="ME">ME</option>
-                <option value="CE">CE</option>
-                <option value="IE">IE</option>
-                <option value="CHEM">CHEM</option>
-                <option value="MANU">MANU</option>
-                <option value="CSE">CSE</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="faculty-pw-wrap" class="field hidden">
-            <label for="l-pw">Password *</label>
-            <input id="l-pw" type="password" placeholder="Demo password: nist123" autocomplete="current-password" />
-          </div>
-
-          <div id="login-error" class="login-err hidden"></div>
-
-          <button type="submit" class="btn btn-primary" style="width:100%;padding:11px" data-i18n="enterBtn">Continue to Campus Board →</button>
-        </form>
-
-        <div class="demo-box">
-          <div class="demo-box-label" data-i18n="demoLabel">Quick Demo Accounts (1-Click)</div>
-          <div class="demo-btns">
-            <button type="button" class="btn btn-secondary btn-sm" id="demo-student">👤 Student (22ECE045)</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="demo-faculty">🎓 Faculty / Sir (FACULTY01)</button>
-          </div>
-          <div class="muted" style="font-size:11px">Faculty demo password: <span class="mono">nist123</span> · Any new Student ID auto-registers.</div>
+        <div id="faculty-pw-wrap" class="field hidden">
+          <label for="l-pw" data-i18n="lblPw">Password</label>
+          <input id="l-pw" type="password" placeholder="Enter password" autocomplete="current-password" />
         </div>
+
+        <div id="login-error" class="login-err hidden"></div>
+
+        <button type="submit" class="btn btn-primary login-submit" data-i18n="enterBtn">Login →</button>
+      </form>
+
+      <div class="login-foot-minimal">
+        <span class="muted">Demo:</span>
+        <button type="button" class="text-link-btn" id="demo-student">Student</button>
+        <span class="muted">·</span>
+        <button type="button" class="text-link-btn" id="demo-faculty">Faculty</button>
+        <span class="login-foot-spacer"></span>
+        <button type="button" id="login-lang-btn" class="text-link-btn">हिन्दी</button>
+        <button type="button" id="login-theme-btn" class="text-link-btn" aria-label="Toggle theme">🌙</button>
       </div>
     </div>
   </section>
 
-  <!-- ================= MAIN APP ================= -->
+  <!-- ================= MAIN APP (Clean & Focused) ================= -->
   <div id="app-shell" class="hidden">
     <header class="app-header">
       <div class="header-inner">
@@ -104,13 +68,11 @@
           <img src="assets/nist-crest.svg" alt="NIST Crest" />
           <div>
             <div class="brand-name">FixMyCampus</div>
-            <div class="brand-sub">
-              <span>NIST College</span>
-              <span>·</span>
-              <span id="sync-dot" class="sync-dot" style="background:var(--warning)"></span>
-              <span id="sync-label">Connecting...</span>
-            </div>
+            <div class="brand-sub">NIST College</div>
           </div>
+          <!-- Hidden sync elements kept for JS compatibility -->
+          <span id="sync-dot" class="hidden"></span>
+          <span id="sync-label" class="hidden"></span>
         </div>
 
         <div class="header-actions">
@@ -122,95 +84,91 @@
           </div>
           <button type="button" id="btn-logout" class="btn btn-ghost btn-sm" data-i18n="logout">Logout</button>
           <button type="button" id="btn-new-issue" class="btn btn-primary btn-sm header-report-btn">
-            <span>📷</span>
-            <span data-i18n="reportBtn">Report Issue</span>
+            <span>+</span>
+            <span data-i18n="reportBtn">Report</span>
           </button>
         </div>
       </div>
     </header>
 
     <main class="container">
-      <!-- Role Banner -->
-      <div id="role-banner" class="role-banner">
+      <!-- Compact Role Context + Counts (replaces bulky banner + 4 tall cards) -->
+      <div class="board-top">
         <div>
-          <h2 id="banner-title">Report a broken light, projector, or desk — let students vote!</h2>
-          <p id="banner-desc">Upload a photo with the exact room number. Tap ▲ Repair Karo on issues that matter most so Sir knows what to fix first.</p>
+          <h2 id="banner-title" class="board-heading">Campus Issues</h2>
+          <p id="banner-desc" class="board-sub">Vote ▲ Repair Karo on what matters most.</p>
         </div>
-        <button type="button" id="banner-cta" class="btn" style="background:#ffffff;color:#0f2d59;font-weight:700;padding:10px 18px">
-          📷 <span data-i18n="snapBtn">Snap &amp; Report</span>
-        </button>
+        <div id="stats-row" class="stats-inline"></div>
       </div>
+      <!-- Hidden CTA kept for JS listener safety -->
+      <button type="button" id="banner-cta" class="hidden"></button>
+      <div id="role-banner" class="hidden"></div>
 
-      <!-- Simple 4-Stat Strip (Zero price/budget clutter) -->
-      <div class="stats-row" id="stats-row"></div>
+      <!-- Compact Filter Row -->
+      <div class="toolbar-minimal">
+        <div class="search-wrap">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="search-input" type="search" placeholder="Search room or issue..." />
+        </div>
 
-      <!-- Clean Filter Toolbar -->
-      <div class="toolbar">
-        <div class="toolbar-top">
-          <div class="search-wrap">
-            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="search-input" type="search" placeholder="Search room, block, projector, light..." />
-          </div>
+        <div class="seg-tabs" role="tablist" aria-label="Filter by status">
+          <button type="button" class="seg-tab active" data-status="All" data-i18n="stAll">All</button>
+          <button type="button" class="seg-tab" data-status="Pending" data-i18n="stPending">Pending</button>
+          <button type="button" class="seg-tab" data-status="In Progress" data-i18n="stProgress">Active</button>
+          <button type="button" class="seg-tab" data-status="Fixed" data-i18n="stFixed">Fixed</button>
+        </div>
 
-          <div class="seg-tabs" role="tablist" aria-label="Filter by status">
-            <button type="button" class="seg-tab active" data-status="All" data-i18n="stAll">All</button>
-            <button type="button" class="seg-tab" data-status="Pending" data-i18n="stPending">Pending</button>
-            <button type="button" class="seg-tab" data-status="In Progress" data-i18n="stProgress">In Progress</button>
-            <button type="button" class="seg-tab" data-status="Fixed" data-i18n="stFixed">Fixed ✓</button>
-          </div>
-
-          <select id="sort-select" class="btn btn-secondary btn-sm" aria-label="Sort issues">
-            <option value="votes">Sort: Most Voted</option>
-            <option value="newest">Sort: Newest First</option>
+        <div class="select-pair">
+          <select id="bldg-select" class="select-clean" aria-label="Filter by building">
+            <option value="All">All Blocks</option>
+          </select>
+          <select id="sort-select" class="select-clean" aria-label="Sort issues">
+            <option value="votes">Top Voted</option>
+            <option value="newest">Newest</option>
           </select>
         </div>
-        <div id="bldg-pills" class="bldg-pills"></div>
       </div>
+      <div id="bldg-pills" class="hidden"></div>
 
       <!-- Photo-First Issues Feed -->
       <div id="feed-grid" class="feed-grid"></div>
     </main>
 
     <!-- Floating Camera Report Button (Mobile) -->
-    <button type="button" id="mobile-fab" class="mobile-fab">📷 <span data-i18n="reportBtn">Report Issue</span></button>
+    <button type="button" id="mobile-fab" class="mobile-fab">📷 <span data-i18n="reportBtn">Report</span></button>
   </div>
 
-  <!-- ================= REPORT ISSUE MODAL (Photo + Location ONLY) ================= -->
+  <!-- ================= REPORT ISSUE MODAL (Essentials Only) ================= -->
   <div id="report-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
     <div class="modal">
       <div class="modal-head">
-        <div>
-          <h2 id="report-modal-title" style="font-size:17px;font-weight:800" data-i18n="modalTitle">Report Campus Issue</h2>
-          <p class="muted" style="font-size:12px" data-i18n="modalSub">Take a photo and tell us the room. That's it!</p>
-        </div>
+        <h2 id="report-modal-title" style="font-size:17px;font-weight:800" data-i18n="modalTitle">Report Issue</h2>
         <button type="button" class="close-btn" id="report-close" aria-label="Close">&times;</button>
       </div>
       <form id="report-form" style="display:flex;flex-direction:column;min-height:0;flex:1">
         <div class="modal-body">
-          <!-- Photo Capture / Upload -->
           <div class="field">
-            <label data-i18n="lblPhoto">1. Photo of the Problem *</label>
+            <label data-i18n="lblPhoto">Photo *</label>
             <div class="photo-drop" id="photo-drop">
               <div id="photo-empty">
-                <div style="font-size:30px;margin-bottom:4px">📸</div>
-                <div style="font-size:13px;font-weight:600" data-i18n="photoHint">Capture live photo or upload from gallery</div>
-                <div class="photo-actions" style="margin-top:10px">
+                <div style="font-size:26px;margin-bottom:2px">📷</div>
+                <div class="photo-actions" style="margin-top:8px">
                   <label class="btn btn-primary btn-sm" style="cursor:pointer">
-                    📷 Take Photo
+                    Take Photo
                     <input id="f-camera" type="file" accept="image/*" capture="environment" class="hidden" />
                   </label>
                   <label class="btn btn-secondary btn-sm" style="cursor:pointer">
-                    🖼 Upload Photo
+                    Upload
                     <input id="f-gallery" type="file" accept="image/*" class="hidden" />
                   </label>
-                  <button type="button" id="btn-webcam" class="btn btn-secondary btn-sm">🎥 Webcam</button>
+                  <button type="button" id="btn-webcam" class="btn btn-secondary btn-sm desktop-only">Webcam</button>
                 </div>
               </div>
 
               <div id="webcam-box" class="preview-box hidden">
                 <video id="webcam-video" autoplay playsinline muted></video>
                 <div style="display:flex;gap:8px;justify-content:center;padding:8px;background:var(--surface)">
-                  <button type="button" id="btn-snap" class="btn btn-primary btn-sm">📸 Capture</button>
+                  <button type="button" id="btn-snap" class="btn btn-primary btn-sm">Capture</button>
                   <button type="button" id="btn-stop-cam" class="btn btn-secondary btn-sm">Cancel</button>
                 </div>
               </div>
@@ -222,27 +180,20 @@
             </div>
           </div>
 
-          <!-- Quick Category Chips -->
           <div class="field">
-            <label data-i18n="lblCategory">2. What is broken?</label>
+            <label data-i18n="lblCategory">Category</label>
             <div id="cat-chips" class="chip-grid"></div>
           </div>
 
           <div class="field">
-            <label for="f-title" data-i18n="lblTitle">Short Title *</label>
-            <input id="f-title" type="text" required placeholder="e.g., Classroom projector light not working" />
+            <label for="f-title" data-i18n="lblTitle">What is the problem? *</label>
+            <input id="f-title" type="text" required placeholder="e.g., Projector light not working" />
           </div>
 
-          <div class="field">
-            <label for="f-note" data-i18n="lblNote">Short Note (optional)</label>
-            <textarea id="f-note" rows="2" placeholder="Any extra detail (e.g., flickering since morning class)"></textarea>
-          </div>
-
-          <!-- Exact Room Location -->
           <div class="field">
             <div style="display:flex;align-items:center;justify-content:space-between">
-              <label for="f-building" data-i18n="lblLoc">3. Location (Building &amp; Room) *</label>
-              <button type="button" id="btn-gps" class="btn btn-ghost btn-sm" style="padding:2px 6px;color:var(--primary)">📍 Auto-Detect</button>
+              <label for="f-building" data-i18n="lblLoc">Location *</label>
+              <button type="button" id="btn-gps" class="text-link-btn" style="font-size:11.5px">Auto-detect</button>
             </div>
             <div class="field-row">
               <select id="f-building" required>
@@ -258,15 +209,20 @@
                 <option value="Sports Complex">Sports Complex</option>
                 <option value="Cafeteria">Cafeteria</option>
               </select>
-              <input id="f-room" type="text" required placeholder="e.g., Room 204 / Lab 1" />
+              <input id="f-room" type="text" required placeholder="Room number (e.g., 204)" />
             </div>
+          </div>
+
+          <div class="field">
+            <label for="f-note" data-i18n="lblNote">Note (optional)</label>
+            <textarea id="f-note" rows="2" placeholder="Any extra detail..."></textarea>
           </div>
         </div>
         <div class="modal-foot">
           <span class="muted" style="font-size:12px" id="report-as-hint"></span>
           <div style="display:flex;gap:8px">
             <button type="button" id="report-cancel" class="btn btn-secondary">Cancel</button>
-            <button type="submit" class="btn btn-primary" data-i18n="postBtn">Post Issue →</button>
+            <button type="submit" class="btn btn-primary" data-i18n="postBtn">Post →</button>
           </div>
         </div>
       </form>
@@ -275,7 +231,7 @@
 
   <!-- ================= ISSUE DETAIL & SIR DECISION MODAL ================= -->
   <div id="detail-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Issue details">
-    <div class="modal" style="max-width:620px" id="detail-modal"></div>
+    <div class="modal" style="max-width:600px" id="detail-modal"></div>
   </div>
 
   <!-- Toasts -->
