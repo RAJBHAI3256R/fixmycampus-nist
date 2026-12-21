@@ -156,6 +156,8 @@ def fetch_issues(conn: sqlite3.Connection) -> list[dict]:
             "reporterDept": r["reporter_dept"],
             "status": r["status"],
             "facultyRemark": r["faculty_remark"],
+            "urgent": bool(r["urgent"]) if "urgent" in r.keys() else False,
+            "afterPhoto": r["after_photo"] if "after_photo" in r.keys() else "",
             "createdAt": r["created_at"],
             "votes": len(voters),
             "voters": voters,
@@ -293,8 +295,8 @@ class CampusHandler(BaseHTTPRequestHandler):
                 conn.execute(
                     """INSERT INTO issues (
                         id, title, note, category, building, room, photo,
-                        reporter_id, reporter_name, reporter_dept, status, faculty_remark, created_at
-                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        reporter_id, reporter_name, reporter_dept, status, faculty_remark, urgent, after_photo, created_at
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (
                         iid,
                         str(body["title"]).strip(),
@@ -307,6 +309,8 @@ class CampusHandler(BaseHTTPRequestHandler):
                         str(body.get("reporterName", uid)).strip(),
                         str(body.get("reporterDept", "ECE")).strip(),
                         "Pending",
+                        "",
+                        1 if body.get("urgent") else 0,
                         "",
                         now,
                     ),
@@ -370,13 +374,14 @@ class CampusHandler(BaseHTTPRequestHandler):
                 return
             status = str(body.get("status", "Pending"))
             remark = str(body.get("facultyRemark", "")).strip()
+            after_photo = str(body.get("afterPhoto", ""))
             if status not in ("Pending", "In Progress", "Fixed", "Rejected"):
                 self._send_json(400, {"error": "Invalid status"})
                 return
             with get_conn() as conn:
                 conn.execute(
-                    "UPDATE issues SET status = ?, faculty_remark = ? WHERE id = ?",
-                    (status, remark, iid),
+                    "UPDATE issues SET status = ?, faculty_remark = ?, after_photo = CASE WHEN ? != '' THEN ? ELSE after_photo END WHERE id = ?",
+                    (status, remark, after_photo, after_photo, iid),
                 )
                 conn.commit()
             self._send_json(200, {"ok": True})

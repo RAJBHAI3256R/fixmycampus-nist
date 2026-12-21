@@ -50,7 +50,7 @@
       category: 'Water / Washroom', building: 'Boys Hostel', room: 'Hostel A · 1F Corridor',
       photo: 'assets/samples/cooler.jpg',
       reporterId: '23CE012', reporterName: 'Rohan Patel', reporterDept: 'CE',
-      status: 'Pending', facultyRemark: '',
+      status: 'Pending', facultyRemark: '', urgent: true, afterPhoto: '',
       createdAt: new Date(Date.now() - 5 * 36e5).toISOString(),
       voters: ['23CE012','22IE031','22CHEM07','22NIST01','22NIST02','22NIST03','22NIST04','22NIST05','22NIST06','22NIST07','22NIST08','22NIST09','22NIST10','22NIST11'],
       votes: 14
@@ -95,6 +95,7 @@
       photoHint: 'Capture live photo or upload from gallery',
       lblCategory: '2. What is broken?',
       lblTitle: 'Short Title *',
+      lblUrgent: 'Urgent / Safety issue',
       lblNote: 'Short Note (optional)',
       lblLoc: '3. Location (Building & Room) *',
       postBtn: 'Post Issue →',
@@ -129,6 +130,7 @@
       photoHint: 'कैमरे से फ़ोटो लें या गैलरी से चुनें',
       lblCategory: '2. क्या खराब है?',
       lblTitle: 'छोटा शीर्षक *',
+      lblUrgent: 'ज़्यादा ज़रूरी / सुरक्षा समस्या',
       lblNote: 'अतिरिक्त जानकारी (वैकल्पिक)',
       lblLoc: '3. लोकेशन (भवन और रूम) *',
       postBtn: 'पोस्ट करें →',
@@ -149,6 +151,7 @@
   let sortBy = 'votes';
   let selectedCat = 'Projector';
   let capturedPhoto = '';
+  let pendingAfterPhoto = '';
   let webcamStream = null;
 
   const $ = (id) => document.getElementById(id);
@@ -511,6 +514,9 @@
       }
       return true;
     }).sort((a, b) => {
+      const ua = (a.urgent && a.status !== 'Fixed' && a.status !== 'Rejected') ? 1 : 0;
+      const ub = (b.urgent && b.status !== 'Fixed' && b.status !== 'Rejected') ? 1 : 0;
+      if (ua !== ub) return ub - ua;
       if (sortBy === 'newest') return new Date(b.createdAt) - new Date(a.createdAt);
       return (b.votes - a.votes) || (new Date(b.createdAt) - new Date(a.createdAt));
     });
@@ -545,7 +551,7 @@
             <span>${voted ? dict.votedBtn : dict.voteBtn}</span>
             <span class="vote-count">${i.votes}</span>
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" data-open="${esc(i.id)}">View Photo</button>
+          <div class="card-right-actions"><button type="button" class="share-btn" data-share="${esc(i.id)}" title="Share" aria-label="Share issue">↗</button><button type="button" class="btn btn-secondary btn-sm" data-open="${esc(i.id)}">View</button></div>
         `;
 
       return `
@@ -553,10 +559,10 @@
           <div class="card-photo-wrap" data-open="${esc(i.id)}">
             <img src="${esc(i.photo || 'assets/samples/light.jpg')}" alt="${esc(i.title)}" loading="lazy" />
             <div class="photo-overlay-top">
-              <span class="status-badge ${sm.cls}">${esc(sm.label)}</span>
+              <span style="display:inline-flex;gap:5px;flex-wrap:wrap"><span class="status-badge ${sm.cls}">${esc(sm.label)}</span>${i.urgent && i.status !== 'Fixed' ? `<span class="urgent-badge">⚠ Urgent</span>` : ''}</span>
               <span class="cat-badge">${esc(i.category)}</span>
             </div>
-            ${i.id === topVoteId ? `<span class="rank-badge">🔥 #1 Priority</span>` : ''}
+            ${i.afterPhoto ? `<span class="rank-badge" style="background:rgba(5,150,105,0.92);color:#fff">✓ Before &amp; After</span>` : (i.id === topVoteId ? `<span class="rank-badge">🔥 #1 Priority</span>` : '')}
           </div>
           <div class="card-body">
             <span class="card-loc">📍 ${esc(i.building)} · ${esc(i.room)}</span>
@@ -577,6 +583,49 @@
     grid.querySelectorAll('[data-vote]').forEach(btn => btn.addEventListener('click', () => toggleVote(btn.dataset.vote)));
     grid.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', () => quickDecide(btn.dataset.quick, btn.dataset.qstatus)));
     grid.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.open)));
+    grid.querySelectorAll('[data-share]').forEach(btn => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      shareIssue(btn.dataset.share);
+    }));
+  }
+
+  function shareIssue(id) {
+    const i = issues.find(x => x.id === id);
+    if (!i) return;
+    const text = `FixMyCampus (${i.building} · ${i.room}): ${i.title} — Vote ▲ Repair Karo!`;
+    const url = window.location.href.split('?')[0];
+    if (navigator.share) {
+      navigator.share({ title: 'FixMyCampus NIST', text, url }).catch(() => {});
+      return;
+    }
+    navigator.clipboard?.writeText(`${text} ${url}`);
+    showToast('Issue link copied to share on WhatsApp!', 'success');
+  }
+
+  function checkDuplicateIssue() {
+    const box = $('dup-box');
+    if (!box) return;
+    const title = ($('f-title').value || '').trim().toLowerCase();
+    const bldg = $('f-building').value;
+    const room = ($('f-room').value || '').trim().toLowerCase();
+    if (title.length < 4 && room.length < 2) { box.classList.add('hidden'); return; }
+    const words = title.split(/\s+/).filter(w => w.length >= 4);
+    const match = issues.find(i =>
+      (i.status === 'Pending' || i.status === 'In Progress') &&
+      i.building === bldg &&
+      ((room && i.room.toLowerCase().includes(room)) || words.some(w => i.title.toLowerCase().includes(w)))
+    );
+    if (match) {
+      box.innerHTML = `<div><strong>Already reported in ${esc(match.building)}:</strong> "${esc(match.title)}" (${esc(match.room)})</div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-vote-dup" style="width:fit-content">▲ Vote Existing Instead (${match.votes})</button>`;
+      box.classList.remove('hidden');
+      $('btn-vote-dup').addEventListener('click', async () => {
+        if (!(match.voters || []).includes(currentUser?.id)) await toggleVote(match.id);
+        closeReportModal();
+      });
+    } else {
+      box.classList.add('hidden');
+    }
   }
 
   // ================= VOTING (1 vote per Student ID) =================
@@ -630,6 +679,7 @@
     const isFac = currentUser && currentUser.role === 'faculty';
     const canDelete = isFac || (currentUser && currentUser.id === i.reporterId);
     const voted = currentUser && (i.voters || []).includes(currentUser.id);
+    pendingAfterPhoto = i.afterPhoto || '';
 
     $('detail-modal').innerHTML = `
       <div class="modal-head">
@@ -643,9 +693,14 @@
         <button type="button" class="close-btn" id="detail-close">&times;</button>
       </div>
       <div class="modal-body">
-        <div style="border-radius:12px;overflow:hidden;border:1px solid var(--border)">
-          <img src="${esc(i.photo || 'assets/samples/light.jpg')}" alt="${esc(i.title)}" style="width:100%;max-height:360px;object-fit:cover" />
-        </div>
+        ${i.afterPhoto
+          ? `<div class="ba-grid">
+               <div class="ba-card"><span class="ba-tag">Before</span><img src="${esc(i.photo || 'assets/samples/light.jpg')}" alt="Before repair"/></div>
+               <div class="ba-card"><span class="ba-tag after">After ✓</span><img src="${esc(i.afterPhoto)}" alt="After repair proof"/></div>
+             </div>`
+          : `<div style="border-radius:12px;overflow:hidden;border:1px solid var(--border)">
+               <img src="${esc(i.photo || 'assets/samples/light.jpg')}" alt="${esc(i.title)}" style="width:100%;max-height:340px;object-fit:cover" />
+             </div>`}
 
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
           <span class="card-loc">📍 ${esc(i.building)} · ${esc(i.room)}</span>
@@ -671,6 +726,13 @@
               <label for="d-remark">Note for Students (optional)</label>
               <input id="d-remark" type="text" value="${esc(i.facultyRemark || '')}" placeholder="e.g., Electrician coming tomorrow at 10 AM" />
             </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                📷 After Photo (Fixed Proof)
+                <input id="d-after-photo" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <span id="d-after-status" class="muted">${i.afterPhoto ? '✓ After photo attached' : 'Optional'}</span>
+            </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               <button type="button" class="btn btn-primary btn-sm" data-decide="In Progress">🔧 Approve &amp; Repair</button>
               <button type="button" class="btn btn-success btn-sm" data-decide="Fixed">✓ Mark Fixed</button>
@@ -681,7 +743,10 @@
         ` : `<div class="muted" style="font-size:12px;text-align:center">Sir reviews student-voted issues from the <strong>Faculty / Sir Login</strong> tab.</div>`}
       </div>
       <div class="modal-foot">
-        ${canDelete ? `<button type="button" class="btn btn-danger-outline btn-sm" id="detail-delete">🗑 Delete</button>` : `<span></span>`}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${canDelete ? `<button type="button" class="btn btn-danger-outline btn-sm" id="detail-delete">Delete</button>` : ''}
+          ${!isFac && i.status === 'Fixed' ? `<button type="button" class="btn btn-secondary btn-sm" id="detail-reopen">Still Broken?</button>` : ''}
+        </div>
         <button type="button" class="btn btn-secondary btn-sm" id="detail-done">Close</button>
       </div>
     `;
@@ -689,6 +754,35 @@
     $('detail-overlay').classList.remove('hidden');
     $('detail-close').addEventListener('click', closeDetail);
     $('detail-done').addEventListener('click', closeDetail);
+    const apInput = $('d-after-photo');
+    if (apInput) {
+      apInput.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f) compressFile(f, (url) => {
+          pendingAfterPhoto = url;
+          const st = $('d-after-status');
+          if (st) st.textContent = '✓ Ready — click Fixed ✓';
+        });
+      });
+    }
+    const reopenBtn = $('detail-reopen');
+    if (reopenBtn) {
+      reopenBtn.addEventListener('click', async () => {
+        i.status = 'Pending';
+        i.facultyRemark = `Flagged "Still Broken" by ${currentUser.id}.`;
+        if (apiOnline) {
+          await fetch(`/api/issues/${encodeURIComponent(i.id)}/decision`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Pending', facultyRemark: i.facultyRemark })
+          }).catch(() => {});
+        }
+        saveIssues();
+        renderApp();
+        closeDetail();
+        showToast('Reopened for Sir to re-check!', 'success');
+      });
+    }
     if ($('detail-vote-btn')) $('detail-vote-btn').addEventListener('click', async () => { await toggleVote(i.id); openDetail(i.id); });
 
     $('detail-modal').querySelectorAll('[data-decide]').forEach(btn => {
@@ -697,11 +791,12 @@
         const remark = ($('d-remark')?.value || '').trim();
         i.status = status;
         i.facultyRemark = remark;
+        if (pendingAfterPhoto) i.afterPhoto = pendingAfterPhoto;
         if (apiOnline) {
           await fetch(`/api/issues/${encodeURIComponent(i.id)}/decision`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status, facultyRemark: remark })
+            body: JSON.stringify({ status, facultyRemark: remark, afterPhoto: i.afterPhoto || '' })
           }).catch(() => {});
         }
         saveIssues();
@@ -752,6 +847,7 @@
       $('f-preview').src = dataUrl;
       $('preview-wrap').classList.remove('hidden');
       $('photo-empty').classList.add('hidden');
+      $('photo-err')?.classList.add('hidden');
     } else {
       $('preview-wrap').classList.add('hidden');
       $('photo-empty').classList.remove('hidden');
@@ -765,6 +861,8 @@
     selectedCat = 'Projector';
     renderCategoryChips();
     setPhoto('');
+    $('photo-err')?.classList.add('hidden');
+    $('dup-box')?.classList.add('hidden');
     $('report-overlay').classList.remove('hidden');
   }
   function closeReportModal() {
@@ -848,6 +946,9 @@
       setPhoto(c.toDataURL('image/jpeg', 0.8));
     });
 
+    ['f-title', 'f-room'].forEach(id => $(id)?.addEventListener('input', checkDuplicateIssue));
+    $('f-building')?.addEventListener('change', checkDuplicateIssue);
+
     // GPS Auto-detect simulation
     $('btn-gps').addEventListener('click', () => {
       const sample = BUILDINGS.filter(b => b !== 'All')[Math.floor(Math.random() * 5)];
@@ -860,18 +961,20 @@
     $('report-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!currentUser) return;
-      const fallbackPhoto = selectedCat === 'Projector' ? 'assets/samples/projector.jpg'
-        : selectedCat === 'Water / Washroom' ? 'assets/samples/cooler.jpg'
-        : selectedCat === 'Bench / Desk' ? 'assets/samples/bench.jpg'
-        : 'assets/samples/light.jpg';
-
+      if (!capturedPhoto) {
+        const pe = $('photo-err');
+        if (pe) { pe.textContent = 'Please take or upload a photo first.'; pe.classList.remove('hidden'); }
+        return;
+      }
       const payload = {
         title: $('f-title').value.trim(),
         note: $('f-note').value.trim(),
         category: selectedCat,
         building: $('f-building').value,
         room: $('f-room').value.trim(),
-        photo: capturedPhoto || fallbackPhoto,
+        photo: capturedPhoto,
+        urgent: Boolean($('f-urgent')?.checked),
+        afterPhoto: '',
         reporterId: currentUser.id,
         reporterName: currentUser.name,
         reporterDept: currentUser.dept || 'ECE'

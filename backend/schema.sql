@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS issues (
     reporter_dept TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('Pending', 'In Progress', 'Fixed', 'Rejected')),
     faculty_remark TEXT DEFAULT '',
+    urgent INTEGER DEFAULT 0,
+    after_photo TEXT DEFAULT '',
     created_at TEXT NOT NULL,
     FOREIGN KEY (reporter_id) REFERENCES users(id)
 );

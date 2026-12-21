@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0f2d59" />
   <link rel="icon" type="image/svg+xml" href="assets/nist-crest.svg" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
 
@@ -133,8 +133,8 @@
       <div id="feed-grid" class="feed-grid"></div>
     </main>
 
-    <!-- Student-only Floating Camera Report Button (Mobile) -->
-    <button type="button" id="mobile-fab" class="mobile-fab">📷 <span data-i18n="reportBtn">Report</span></button>
+    <!-- Student-only Compact Circular Floating Camera Button (Mobile) -->
+    <button type="button" id="mobile-fab" class="mobile-fab" aria-label="Report Issue" title="Report Issue">📷</button>
   </div>
 
   <!-- ================= REPORT ISSUE MODAL (Student Only) ================= -->
@@ -177,6 +177,7 @@
                 <button type="button" id="btn-remove-photo" class="remove-photo-btn">✕ Remove</button>
               </div>
             </div>
+            <div id="photo-err" class="login-err hidden"></div>
           </div>
 
           <div class="field">
@@ -211,6 +212,13 @@
               <input id="f-room" type="text" required placeholder="Room number (e.g., 204)" />
             </div>
           </div>
+
+          <div id="dup-box" class="dup-warning hidden"></div>
+
+          <label class="urgent-check">
+            <input type="checkbox" id="f-urgent" />
+            <span>⚠ <strong data-i18n="lblUrgent">Urgent / Safety issue</strong> <span class="muted" style="font-weight:400">(pins to top for Sir)</span></span>
+          </label>
 
           <div class="field">
             <label for="f-note" data-i18n="lblNote">Note (optional)</label>
@@ -250,6 +258,6 @@
   <!-- Toasts -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
