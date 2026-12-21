@@ -372,13 +372,17 @@ function updateAuthUI() {
     $('status-text').textContent = 'Preview';
   }
 
-  $('role-banner').classList.toggle('faculty-mode', isFac);
+  document.body.classList.toggle('is-faculty', isFac);
+  const repBtn = $('btn-new-issue'); if (repBtn) repBtn.classList.toggle('hidden', isFac);
+  const fab = $('mobile-fab'); if (fab) fab.classList.toggle('hidden', isFac);
+  if (isFac && filterStatus === 'All') filterStatus = 'Pending';
+  if ($('role-banner')) $('role-banner').classList.toggle('faculty-mode', isFac);
   if (isFac) {
-    $('banner-title').textContent = lang === 'hi' ? 'सर रिव्यू पैनल — सबसे ज़्यादा वोट वाली समस्याएँ ऊपर हैं' : 'Faculty Review Panel — Top student-voted issues appear first';
-    $('banner-desc').textContent = lang === 'hi' ? 'फ़ोटो और रूम नंबर देखकर तय करें: Approve करें, Fixed ✓ मार्क करें या नोट लिखें।' : 'Review student photos and room locations, approve repairs, mark fixed, or add an official note for students.';
+    $('banner-title').textContent = lang === 'hi' ? 'सर रिव्यू पैनल — सबसे ज़्यादा वोट वाली समस्याएँ ऊपर हैं' : 'Faculty Dashboard';
+    $('banner-desc').textContent = lang === 'hi' ? 'फ़ोटो और रूम नंबर देखकर तय करें: Approve करें, Fixed ✓ मार्क करें या नोट लिखें।' : 'Highest-voted requests first — approve, mark fixed, or add notes.';
   } else {
-    $('banner-title').textContent = lang === 'hi' ? 'टूटी लाइट, प्रोजेक्टर या बेंच की फ़ोटो डालें — सभी वोट करेंगे!' : 'Report a broken light, projector, or desk — let students vote!';
-    $('banner-desc').textContent = lang === 'hi' ? 'बस फ़ोटो और रूम नंबर भेजें। जिस समस्या पर ज़्यादा ▲ रिपेयर करो वोट होंगे, सर उसे पहले ठीक करवाएंगे।' : 'Upload a photo with the exact room number. Tap ▲ Repair Karo on issues that matter most so Sir decides what gets fixed first.';
+    $('banner-title').textContent = lang === 'hi' ? 'टूटी लाइट, प्रोजेक्टर या बेंच की फ़ोटो डालें — सभी वोट करेंगे!' : 'Campus Issues';
+    $('banner-desc').textContent = lang === 'hi' ? 'बस फ़ोटो और रूम नंबर भेजें। जिस समस्या पर ज़्यादा ▲ रिपेयर करो वोट होंगे, सर उसे पहले ठीक करवाएंगे।' : 'Vote ▲ Repair Karo on what should be fixed first.';
   }
 }
 
@@ -484,20 +488,37 @@ function renderApp() {
           ${i.facultyRemark ? `<div class="sir-remark ${remarkCls}"><strong>Sir's Note:</strong> ${esc(i.facultyRemark)}</div>` : ''}
         </div>
         <div class="card-foot">
-          <button type="button" class="vote-btn ${i.votedByMe ? 'voted' : ''}" data-vote="${esc(i.id)}" title="${i.votedByMe ? 'Remove your vote' : 'Vote to repair this first'}">
-            <span>${i.votedByMe ? '✓' : '▲'}</span>
-            <span>${i.votedByMe ? dict.votedBtn : dict.voteBtn}</span>
-            <span class="vote-count">${i.votes}</span>
-          </button>
-          <button type="button" class="btn ${isFac && !i.isPreview ? 'btn-primary' : 'btn-secondary'} btn-sm" data-open="${esc(i.id)}">
-            ${isFac && !i.isPreview ? 'Review / Decide' : 'View Photo'}
-          </button>
+          ${isFac && !i.isPreview ? `
+            <span class="faculty-vote-badge ${i.votes >= 12 && i.status === 'Pending' ? 'urgent' : ''}">▲ ${i.votes} votes</span>
+            <div class="fac-actions">
+              ${i.status === 'Pending' ? `<button type="button" class="btn btn-primary btn-sm" data-quick="${esc(i.id)}" data-qstatus="In Progress">Approve</button>` : ''}
+              ${(i.status === 'Pending' || i.status === 'In Progress') ? `<button type="button" class="btn btn-success btn-sm" data-quick="${esc(i.id)}" data-qstatus="Fixed">Fixed ✓</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" data-open="${esc(i.id)}">${i.status === 'Pending' || i.status === 'In Progress' ? 'Note' : 'View'}</button>
+            </div>
+          ` : `
+            <button type="button" class="vote-btn ${i.votedByMe ? 'voted' : ''}" data-vote="${esc(i.id)}" title="${i.votedByMe ? 'Remove your vote' : 'Vote to repair this first'}">
+              <span>${i.votedByMe ? '✓' : '▲'}</span>
+              <span>${i.votedByMe ? dict.votedBtn : dict.voteBtn}</span>
+              <span class="vote-count">${i.votes}</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-open="${esc(i.id)}">View Photo</button>
+          `}
         </div>
       </article>
     `;
   }).join('');
 
   grid.querySelectorAll('[data-vote]').forEach((btn) => btn.addEventListener('click', () => handleVote(btn.dataset.vote)));
+  grid.querySelectorAll('[data-quick]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = btn.dataset.quick;
+    const status = btn.dataset.qstatus;
+    try {
+      await updateDoc(doc(db, 'issues', id), { status, updatedAt: new Date().toISOString() });
+      showToast(`Updated to ${status}.`, 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `issues/${id}`);
+    }
+  }));
   grid.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openDetail(el.dataset.open)));
 }
 
