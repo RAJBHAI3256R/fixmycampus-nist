@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection /issues/{issueId} ->
+//   title: string (required, 1..140)
+//   note: string (required, 0..600)
+//   category: string (required, enum)
+//   building: string (required, 1..60)
+//   room: string (required, 1..80)
+//   photo: string (required, 1..650000, compressed JPEG data URL or bundled assets/samples/*.jpg)
+//   ownerId: string (required, immutable, == request.auth.uid)
+//   reporterName: string (required, immutable, 1..100)
+//   studentRoll: string (required, immutable, 0..32)
+//   status: string (required, 'Pending' | 'In Progress' | 'Fixed' | 'Rejected')
+//   facultyRemark: string (required, 0..400)
+//   createdAt: string (required, immutable, ISO timestamp <= 40 chars)
+//   updatedAt: string (required, ISO timestamp <= 40 chars)
+//
+// Subcollection /issues/{issueId}/votes/{voterId} ->
+//   uid: string (required, immutable, == voterId == request.auth.uid)
+//   createdAt: string (required, immutable, ISO timestamp <= 40 chars)
+//
+// Access Matrix:
+// /issues/{issueId} ->
+//   get, list: any signed-in user (shared campus board)
+//   create: any signed-in user (ownerId == request.auth.uid, status == 'Pending', facultyRemark == '')
+//   update:
+//     - isAdmin() (verified single admin email): may update status, facultyRemark, updatedAt
+//     - owner (resource.data.ownerId == request.auth.uid): may update title, note, category, building, room, photo, updatedAt (status/facultyRemark/ownerId/createdAt immutable)
+//   delete: owner OR isAdmin()
+//
+// /issues/{issueId}/votes/{voterId} ->
+//   get, list: any signed-in user
+//   create: signed-in user with voterId == request.auth.uid and uid == request.auth.uid (1 vote per UID per issue)
+//   update: denied
+//   delete: voterId == request.auth.uid
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'priyanshusahoo961@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Projector',
+        'Light / Fan',
+        'Water / Washroom',
+        'Bench / Desk',
+        'Wi-Fi',
+        'Lab Equipment',
+        'Hostel',
+        'Cleanliness'
+      ];
+    }
+
+    function isValidStatus(st) {
+      return st in ['Pending', 'In Progress', 'Fixed', 'Rejected'];
+    }
+
+    function isValidPhoto(p) {
+      return p is string
+        && p.size() >= 1
+        && p.size() <= 650000
+        && (
+          p.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+          || p.matches('^assets/samples/[a-z]+[.]jpg$')
+        );
+    }
+
+    function isValidIsoTime(s) {
+      return s is string
+        && s.size() >= 10
+        && s.size() <= 40
+        && s.matches('^\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z$');
+    }
+
+    function isValidIssue(data) {
+      return data.keys().hasAll([
+          'title', 'note', 'category', 'building', 'room', 'photo',
+          'ownerId', 'reporterName', 'studentRoll', 'status', 'facultyRemark',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'note', 'category', 'building', 'room', 'photo',
+          'ownerId', 'reporterName', 'studentRoll', 'status', 'facultyRemark',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.note is string && data.note.size() <= 600
+        && data.category is string && isValidCategory(data.category)
+        && data.building is string && data.building.size() >= 1 && data.building.size() <= 60
+        && data.room is string && data.room.size() >= 1 && data.room.size() <= 80
+        && isValidPhoto(data.photo)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 100
+        && data.studentRoll is string && data.studentRoll.size() <= 32
+        && data.status is string && isValidStatus(data.status)
+        && data.facultyRemark is string && data.facultyRemark.size() <= 400
+        && isValidIsoTime(data.createdAt)
+        && isValidIsoTime(data.updatedAt);
+    }
+
+    function isValidVote(data, voterId) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && data.uid is string
+        && data.uid == voterId
+        && data.uid == request.auth.uid
+        && isValidIsoTime(data.createdAt);
+    }
+
+    match /issues/{issueId} {
+      allow get, list: if isAuthenticated();
+
+      allow create: if isAuthenticated()
+        && isValidIssue(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.facultyRemark == '';
+
+      allow update: if isAuthenticated()
+        && isValidIssue(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'reporterName', 'studentRoll', 'createdAt'])
+        && (
+          (
+            isAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'facultyRemark', 'updatedAt'])
+          )
+          || (
+            resource.data.ownerId == request.auth.uid
+            && areImmutableFieldsUnchanged(['status', 'facultyRemark'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'category', 'building', 'room', 'photo', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      match /votes/{voterId} {
+        allow get, list: if isAuthenticated();
+        allow create: if isAuthenticated()
+          && voterId == request.auth.uid
+          && exists(/databases/$(database)/documents/issues/$(issueId))
+          && isValidVote(request.resource.data, voterId);
+        allow update: if false;
+        allow delete: if isAuthenticated() && voterId == request.auth.uid;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

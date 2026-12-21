@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "Issue": {
+      "title": "Campus Issue",
+      "description": "A student-reported campus maintenance issue with photo evidence and exact room location.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Short summary of what is broken", "maxLength": 140 },
+        "note": { "type": "string", "description": "Optional additional detail", "maxLength": 600 },
+        "category": { "type": "string", "description": "Issue category", "maxLength": 40 },
+        "building": { "type": "string", "description": "Campus building or hostel name", "maxLength": 60 },
+        "room": { "type": "string", "description": "Room, lab, or corridor location", "maxLength": 80 },
+        "photo": { "type": "string", "description": "Compressed JPEG data URL or bundled sample path", "maxLength": 650000 },
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of reporter", "maxLength": 128 },
+        "reporterName": { "type": "string", "description": "Display name of reporter", "maxLength": 100 },
+        "studentRoll": { "type": "string", "description": "Optional college Student ID / Roll number", "maxLength": 32 },
+        "status": { "type": "string", "description": "Pending | In Progress | Fixed | Rejected", "maxLength": 20 },
+        "facultyRemark": { "type": "string", "description": "Official note from Faculty/Sir", "maxLength": 400 },
+        "createdAt": { "type": "string", "description": "ISO timestamp when reported", "maxLength": 40 },
+        "updatedAt": { "type": "string", "description": "ISO timestamp when last updated", "maxLength": 40 }
+      },
+      "required": ["title", "note", "category", "building", "room", "photo", "ownerId", "reporterName", "studentRoll", "status", "facultyRemark", "createdAt", "updatedAt"]
+    },
+    "Vote": {
+      "title": "Student Vote",
+      "description": "One unique Repair Karo vote per signed-in user per issue.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of voter", "maxLength": 128 },
+        "createdAt": { "type": "string", "description": "ISO timestamp when voted", "maxLength": 40 }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/issues/{issueId}": {
+      "schema": "Issue",
+      "description": "Shared campus maintenance issues reported by signed-in students."
+    },
+    "/issues/{issueId}/votes/{voterId}": {
+      "schema": "Vote",
+      "description": "One document per voter UID enforcing unique voting."
+    }
+  }
+}

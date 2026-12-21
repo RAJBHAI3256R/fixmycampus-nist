@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixMyCampus — NIST College Issue &amp; Voting Board</title>
+  <meta name="description" content="Snap a photo of any classroom or campus issue with its room location and vote on what should be repaired first." />
+  <meta name="theme-color" content="#0f2d59" />
+  <link rel="icon" type="image/svg+xml" href="assets/nist-crest.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .google-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      transition: background 0.14s ease, box-shadow 0.14s ease;
+    }
+    .google-btn:hover { background: #f8fafc; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1); }
+    .signin-callout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-xs);
+    }
+    .auth-fallback-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    .error-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      color: var(--danger);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="assets/nist-crest.svg" alt="NIST Crest" />
+        <div>
+          <div class="brand-name">FixMyCampus</div>
+          <div class="brand-sub">
+            <span>NIST College</span>
+            <span>·</span>
+            <span id="status-dot" class="sync-dot" style="background:var(--success)"></span>
+            <span id="status-text">Campus Board</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="lang-btn" class="btn btn-secondary btn-sm">हिन्दी</button>
+        <button type="button" id="theme-btn" class="btn-icon" aria-label="Toggle theme">🌙</button>
+
+        <div id="signed-out-actions">
+          <button type="button" id="btn-google-signin" class="google-btn">
+            <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+              <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+              <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+              <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+            </svg>
+            <span data-i18n="signInGoogle">Sign in with Google</span>
+          </button>
+        </div>
+
+        <div id="signed-in-actions" class="hidden" style="display:flex;align-items:center;gap:8px">
+          <div id="user-chip" class="user-chip">
+            <span id="user-chip-badge"></span>
+            <span id="user-chip-name" class="user-chip-name"></span>
+          </div>
+          <button type="button" id="btn-logout" class="btn btn-ghost btn-sm" data-i18n="logout">Logout</button>
+          <button type="button" id="btn-new-issue" class="btn btn-primary btn-sm header-report-btn">
+            <span>📷</span>
+            <span data-i18n="reportBtn">Report Issue</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="global-error" class="error-banner hidden" role="alert"></div>
+
+    <!-- Role Hero Banner -->
+    <div id="role-banner" class="role-banner">
+      <div>
+        <h1 id="banner-title" style="font-size:20px;font-weight:800;letter-spacing:-0.02em">Report a broken light, projector, or desk — let students vote!</h1>
+        <p id="banner-desc">Upload a photo with the exact room number. Tap ▲ Repair Karo on issues that matter most so Sir decides what gets fixed first.</p>
+      </div>
+      <button type="button" id="banner-cta" class="btn" style="background:#ffffff;color:#0f2d59;font-weight:700;padding:10px 18px">
+        📷 <span data-i18n="snapBtn">Snap &amp; Report</span>
+      </button>
+    </div>
+
+    <!-- Signed-out Callout -->
+    <div id="signin-callout" class="signin-callout">
+      <div>
+        <strong style="font-size:14.5px" data-i18n="calloutTitle">Sign in to view live campus posts, upload photos &amp; vote</strong>
+        <p class="muted" style="font-size:12.5px;margin-top:2px" data-i18n="calloutSub">Everyone sees the same live board in real time across phones and laptops. Below is a preview of sample campus reports.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button type="button" id="btn-callout-signin" class="google-btn">Sign in with Google</button>
+        <a id="open-standalone-link" class="auth-fallback-link hidden" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row" id="stats-row"></div>
+
+    <!-- Filter Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-top">
+        <div class="search-wrap">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="search-input" type="search" placeholder="Search room, block, projector, light..." />
+        </div>
+
+        <div class="seg-tabs" role="tablist" aria-label="Filter by status">
+          <button type="button" class="seg-tab active" data-status="All" data-i18n="stAll">All</button>
+          <button type="button" class="seg-tab" data-status="Pending" data-i18n="stPending">Pending</button>
+          <button type="button" class="seg-tab" data-status="In Progress" data-i18n="stProgress">In Progress</button>
+          <button type="button" class="seg-tab" data-status="Fixed" data-i18n="stFixed">Fixed ✓</button>
+        </div>
+
+        <select id="sort-select" class="btn btn-secondary btn-sm" aria-label="Sort issues">
+          <option value="votes">Sort: Most Voted</option>
+          <option value="newest">Sort: Newest First</option>
+        </select>
+      </div>
+      <div id="bldg-pills" class="bldg-pills"></div>
+    </div>
+
+    <!-- Photo-First Issues Feed -->
+    <div id="feed-grid" class="feed-grid"></div>
+  </main>
+
+  <!-- Floating Camera FAB (Mobile) -->
+  <button type="button" id="mobile-fab" class="mobile-fab">📷 <span data-i18n="reportBtn">Report Issue</span></button>
+
+  <!-- ================= REPORT ISSUE MODAL ================= -->
+  <div id="report-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="report-modal-title" style="font-size:17px;font-weight:800" data-i18n="modalTitle">Report Campus Issue</h2>
+          <p class="muted" style="font-size:12px" data-i18n="modalSub">Take a photo and tell us the room. That's it!</p>
+        </div>
+        <button type="button" class="close-btn" id="report-close" aria-label="Close">&times;</button>
+      </div>
+      <form id="report-form" style="display:flex;flex-direction:column;min-height:0;flex:1">
+        <div class="modal-body">
+          <!-- Photo Capture / Upload -->
+          <div class="field">
+            <label data-i18n="lblPhoto">1. Photo of the Problem *</label>
+            <div class="photo-drop" id="photo-drop">
+              <div id="photo-empty">
+                <div style="font-size:30px;margin-bottom:4px">📸</div>
+                <div style="font-size:13px;font-weight:600" data-i18n="photoHint">Capture live photo or upload from gallery</div>
+                <div class="photo-actions" style="margin-top:10px">
+                  <label class="btn btn-primary btn-sm" style="cursor:pointer">
+                    📷 Take Photo
+                    <input id="f-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+                  </label>
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                    🖼 Upload Photo
+                    <input id="f-gallery" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button type="button" id="btn-webcam" class="btn btn-secondary btn-sm">🎥 Webcam</button>
+                </div>
+              </div>
+
+              <div id="webcam-box" class="preview-box hidden">
+                <video id="webcam-video" autoplay playsinline muted></video>
+                <div style="display:flex;gap:8px;justify-content:center;padding:8px;background:var(--surface)">
+                  <button type="button" id="btn-snap" class="btn btn-primary btn-sm">📸 Capture</button>
+                  <button type="button" id="btn-stop-cam" class="btn btn-secondary btn-sm">Cancel</button>
+                </div>
+              </div>
+
+              <div id="preview-wrap" class="preview-box hidden">
+                <img id="f-preview" alt="Captured issue photo" />
+                <button type="button" id="btn-remove-photo" class="remove-photo-btn">✕ Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label data-i18n="lblCategory">2. What is broken?</label>
+            <div id="cat-chips" class="chip-grid"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="f-title" data-i18n="lblTitle">Short Title *</label>
+              <input id="f-title" type="text" required maxlength="140" placeholder="e.g., Projector light blinking" />
+            </div>
+            <div class="field">
+              <label for="f-roll">Student ID / Roll (optional)</label>
+              <input id="f-roll" type="text" maxlength="32" placeholder="e.g., 22ECE045" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="f-note" data-i18n="lblNote">Short Note (optional)</label>
+            <textarea id="f-note" rows="2" maxlength="600" placeholder="e.g., flickering since morning class"></textarea>
+          </div>
+
+          <div class="field">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <label for="f-building" data-i18n="lblLoc">3. Location (Building &amp; Room) *</label>
+              <button type="button" id="btn-gps" class="btn btn-ghost btn-sm" style="padding:2px 6px;color:var(--primary)">📍 Pick Block</button>
+            </div>
+            <div class="field-row">
+              <select id="f-building" required>
+                <option value="ECE Block">ECE Block</option>
+                <option value="ME Block">ME Block</option>
+                <option value="CE Block">CE Block</option>
+                <option value="IE Block">IE Block</option>
+                <option value="CHEM Block">CHEM Block</option>
+                <option value="MANU Hall">MANU Hall</option>
+                <option value="Library">Central Library</option>
+                <option value="Boys Hostel">Boys Hostel</option>
+                <option value="Girls Hostel">Girls Hostel</option>
+                <option value="Sports Complex">Sports Complex</option>
+                <option value="Cafeteria">Cafeteria</option>
+              </select>
+              <input id="f-room" type="text" required maxlength="80" placeholder="e.g., Room 204 / Lab 1" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <span class="muted" style="font-size:12px" id="report-as-hint"></span>
+          <div style="display:flex;gap:8px">
+            <button type="button" id="report-cancel" class="btn btn-secondary">Cancel</button>
+            <button type="submit" id="report-submit" class="btn btn-primary" data-i18n="postBtn">Post Issue →</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= DETAIL & SIR DECISION MODAL ================= -->
+  <div id="detail-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Issue details">
+    <div class="modal" style="max-width:620px" id="detail-modal"></div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="app.bundle.js"></script>
+</body>
+</html>

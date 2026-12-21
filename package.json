@@ -1,0 +1,16 @@
+{
+  "name": "fixmycampus-nist",
+  "version": "4.0.0",
+  "description": "FixMyCampus — NIST College Photo Reporting & Live Student Voting Board",
+  "main": "server.js",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=public/app.bundle.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "firebase": "^11.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

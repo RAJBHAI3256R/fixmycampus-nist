@@ -1,0 +1,11 @@
+.git/
+.env*
+/backend/
+/docs/
+/src/
+*.db
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/.cache/
+.cache/
