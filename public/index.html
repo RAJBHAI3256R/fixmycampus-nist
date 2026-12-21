@@ -106,16 +106,16 @@
   <main class="container">
     <div id="global-error" class="error-banner hidden" role="alert"></div>
 
-    <!-- Role Hero Banner -->
-    <div id="role-banner" class="role-banner">
+    <!-- Compact Board Header -->
+    <div class="board-top">
       <div>
-        <h1 id="banner-title" style="font-size:20px;font-weight:800;letter-spacing:-0.02em">Report a broken light, projector, or desk — let students vote!</h1>
-        <p id="banner-desc">Upload a photo with the exact room number. Tap ▲ Repair Karo on issues that matter most so Sir decides what gets fixed first.</p>
+        <h1 id="banner-title" class="board-heading">Campus Issues</h1>
+        <p id="banner-desc" class="board-sub">Vote ▲ Repair Karo on what should be fixed first.</p>
       </div>
-      <button type="button" id="banner-cta" class="btn" style="background:#ffffff;color:#0f2d59;font-weight:700;padding:10px 18px">
-        📷 <span data-i18n="snapBtn">Snap &amp; Report</span>
-      </button>
+      <div id="stats-row" class="stats-inline"></div>
     </div>
+    <div id="role-banner" class="hidden"></div>
+    <button type="button" id="banner-cta" class="hidden"></button>
 
     <!-- Signed-out Callout -->
     <div id="signin-callout" class="signin-callout">
@@ -129,31 +129,27 @@
       </div>
     </div>
 
-    <!-- Stats Row -->
-    <div class="stats-row" id="stats-row"></div>
-
-    <!-- Filter Toolbar -->
-    <div class="toolbar">
-      <div class="toolbar-top">
-        <div class="search-wrap">
-          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="search-input" type="search" placeholder="Search room, block, projector, light..." />
-        </div>
-
-        <div class="seg-tabs" role="tablist" aria-label="Filter by status">
-          <button type="button" class="seg-tab active" data-status="All" data-i18n="stAll">All</button>
-          <button type="button" class="seg-tab" data-status="Pending" data-i18n="stPending">Pending</button>
-          <button type="button" class="seg-tab" data-status="In Progress" data-i18n="stProgress">In Progress</button>
-          <button type="button" class="seg-tab" data-status="Fixed" data-i18n="stFixed">Fixed ✓</button>
-        </div>
-
-        <select id="sort-select" class="btn btn-secondary btn-sm" aria-label="Sort issues">
-          <option value="votes">Sort: Most Voted</option>
-          <option value="newest">Sort: Newest First</option>
+    <!-- Compact Filter Toolbar -->
+    <div class="toolbar-minimal">
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" placeholder="Search room or issue..." />
+      </div>
+      <div class="seg-tabs" role="tablist" aria-label="Filter by status">
+        <button type="button" class="seg-tab active" data-status="All" data-i18n="stAll">All</button>
+        <button type="button" class="seg-tab" data-status="Pending" data-i18n="stPending">Pending</button>
+        <button type="button" class="seg-tab" data-status="In Progress" data-i18n="stProgress">Active</button>
+        <button type="button" class="seg-tab" data-status="Fixed" data-i18n="stFixed">Fixed</button>
+      </div>
+      <div class="select-pair">
+        <select id="bldg-select" class="select-clean" aria-label="Filter by building"><option value="All">All Blocks</option></select>
+        <select id="sort-select" class="select-clean" aria-label="Sort issues">
+          <option value="votes">Top Voted</option>
+          <option value="newest">Newest</option>
         </select>
       </div>
-      <div id="bldg-pills" class="bldg-pills"></div>
     </div>
+    <div id="bldg-pills" class="hidden"></div>
 
     <!-- Photo-First Issues Feed -->
     <div id="feed-grid" class="feed-grid"></div>

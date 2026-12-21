@@ -413,18 +413,17 @@ function renderApp() {
   const fixed = all.filter((i) => i.status === 'Fixed').length;
 
   $('stats-row').innerHTML = `
-    <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'कुल समस्याएँ' : 'Total Reported'}</div><div class="stat-val">${total}</div></div><div class="stat-icon">📋</div></div>
-    <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'पेंडिंग (वोट जारी)' : 'Pending Review'}</div><div class="stat-val" style="color:var(--warning)">${pending}</div></div><div class="stat-icon">🗳</div></div>
-    <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'काम जारी है' : 'Being Repaired'}</div><div class="stat-val" style="color:var(--primary)">${prog}</div></div><div class="stat-icon">🔧</div></div>
-    <div class="stat-card"><div><div class="stat-label">${lang === 'hi' ? 'ठीक हो गया' : 'Fixed ✓'}</div><div class="stat-val" style="color:var(--success)">${fixed}</div></div><div class="stat-icon">✅</div></div>
+    <span class="stat-chip"><strong>${total}</strong> ${lang === 'hi' ? 'कुल' : 'Total'}</span>
+    <span class="stat-chip warn"><strong>${pending}</strong> ${lang === 'hi' ? 'पेंडिंग' : 'Pending'}</span>
+    <span class="stat-chip info"><strong>${prog}</strong> ${lang === 'hi' ? 'जारी' : 'Active'}</span>
+    <span class="stat-chip ok"><strong>${fixed}</strong> ${lang === 'hi' ? 'ठीक' : 'Fixed'}</span>
   `;
 
-  $('bldg-pills').innerHTML = BUILDINGS.map((b) =>
-    `<button type="button" class="pill ${filterBldg === b ? 'active' : ''}" data-bldg="${esc(b)}">${esc(b)}</button>`
-  ).join('');
-  $('bldg-pills').querySelectorAll('[data-bldg]').forEach((btn) => {
-    btn.addEventListener('click', () => { filterBldg = btn.dataset.bldg; renderApp(); });
-  });
+  const bSel = $('bldg-select');
+  if (bSel && bSel.options.length <= 1) {
+    bSel.innerHTML = BUILDINGS.map((b) => `<option value="${esc(b)}">${b === 'All' ? 'All Blocks' : esc(b)}</option>`).join('');
+  }
+  if (bSel) bSel.value = filterBldg;
 
   const q = ($('search-input').value || '').trim().toLowerCase();
   const list = all.filter((i) => {
@@ -780,6 +779,7 @@ function init() {
 
   $('search-input').addEventListener('input', renderApp);
   $('sort-select').addEventListener('change', (e) => { sortBy = e.target.value; renderApp(); });
+  if ($('bldg-select')) $('bldg-select').addEventListener('change', (e) => { filterBldg = e.target.value; renderApp(); });
   document.querySelectorAll('.seg-tab').forEach((t) => t.addEventListener('click', () => {
     filterStatus = t.dataset.status;
     document.querySelectorAll('.seg-tab').forEach((x) => x.classList.toggle('active', x === t));
