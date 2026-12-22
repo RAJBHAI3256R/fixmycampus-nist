@@ -530,7 +530,7 @@
       return;
     }
 
-    grid.innerHTML = list.map(i => {
+    grid.innerHTML = list.map((i, idx) => {
       const sm = statusMeta(i.status);
       const voters = i.voters || [];
       const voted = currentUser && voters.includes(currentUser.id);
@@ -555,7 +555,7 @@
         `;
 
       return `
-        <article class="issue-card">
+        <article class="issue-card" style="--i:${idx}">
           <div class="card-photo-wrap" data-open="${esc(i.id)}">
             <img src="${esc(i.photo || 'assets/samples/light.jpg')}" alt="${esc(i.title)}" loading="lazy" />
             <div class="photo-overlay-top">
@@ -580,7 +580,12 @@
       `;
     }).join('');
 
-    grid.querySelectorAll('[data-vote]').forEach(btn => btn.addEventListener('click', () => toggleVote(btn.dataset.vote)));
+    grid.querySelectorAll('[data-vote]').forEach(btn => btn.addEventListener('click', () => {
+      btn.classList.remove('just-voted');
+      void btn.offsetWidth;
+      btn.classList.add('just-voted');
+      setTimeout(() => toggleVote(btn.dataset.vote), 130);
+    }));
     grid.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', () => quickDecide(btn.dataset.quick, btn.dataset.qstatus)));
     grid.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.open)));
     grid.querySelectorAll('[data-share]').forEach(btn => btn.addEventListener('click', (e) => {
@@ -871,7 +876,29 @@
   }
 
   // ================= INIT =================
+  function initSplash() {
+    const el = $('splash-screen');
+    if (!el) return;
+    const force = new URLSearchParams(window.location.search).has('splash');
+    const seen = sessionStorage.getItem('nist_splash_seen');
+    if (seen && !force) {
+      el.remove();
+      return;
+    }
+    sessionStorage.setItem('nist_splash_seen', '1');
+    let done = false;
+    const hide = () => {
+      if (done) return;
+      done = true;
+      el.classList.add('splash-hide');
+      setTimeout(() => el.remove(), 460);
+    };
+    el.addEventListener('click', hide);
+    setTimeout(hide, 1180);
+  }
+
   function init() {
+    initSplash();
     applyTheme();
     applyLang();
     renderCategoryChips();
