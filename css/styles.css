@@ -1132,51 +1132,57 @@ body.is-faculty .user-chip.faculty {
 }
 .splash-ring {
   position: absolute;
-  inset: -6px;
-  border-radius: 26px;
-  border: 2px solid rgba(94, 234, 212, 0.45);
+  inset: -8px;
+  border-radius: 28px;
+  border: 2px solid rgba(94, 234, 212, 0.55);
   opacity: 0;
-  animation: splashPulse 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.22s forwards;
+  animation: splashPulse 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.25s infinite;
+}
+.splash-ring-2 {
+  inset: -16px;
+  border-radius: 34px;
+  border-color: rgba(96, 165, 250, 0.35);
+  animation-delay: 0.55s;
 }
 .splash-svg {
-  filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.38));
-  animation: splashPop 0.52s cubic-bezier(0.18, 1.25, 0.35, 1) both;
+  filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.42));
+  animation: splashPop 0.6s cubic-bezier(0.18, 1.25, 0.35, 1) both;
 }
 .splash-shield {
-  stroke-dasharray: 140;
-  stroke-dashoffset: 140;
-  animation: splashDraw 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: splashDraw 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
 }
 .splash-check {
-  stroke-dasharray: 34;
-  stroke-dashoffset: 34;
-  animation: splashDraw 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: splashDraw 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.72s forwards;
 }
 .splash-title {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
   opacity: 0;
-  transform: translateY(12px);
-  animation: splashUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
+  transform: translateY(14px);
+  animation: splashUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
 }
 .splash-sub {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #99f6e4;
   opacity: 0;
-  transform: translateY(8px);
-  animation: splashUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+  transform: translateY(10px);
+  animation: splashUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
 }
 .splash-bar {
-  width: 128px;
-  height: 3px;
-  margin-top: 10px;
+  width: 150px;
+  height: 3.5px;
+  margin-top: 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.18);
   overflow: hidden;
 }
 .splash-bar-fill {
@@ -1185,19 +1191,27 @@ body.is-faculty .user-chip.faculty {
   width: 0%;
   border-radius: 999px;
   background: linear-gradient(90deg, #60a5fa, #5eead4);
-  animation: splashFill 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: splashFill 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.splash-skip {
+  margin-top: 8px;
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.65);
+  letter-spacing: 0.04em;
+  opacity: 0;
+  animation: splashUp 0.5s ease 0.85s forwards;
 }
 
 @keyframes splashPop {
-  from { opacity: 0; transform: scale(0.72) rotate(-4deg); }
+  from { opacity: 0; transform: scale(0.68) rotate(-5deg); }
   to { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 @keyframes splashDraw {
   to { stroke-dashoffset: 0; }
 }
 @keyframes splashPulse {
-  0% { opacity: 0.7; transform: scale(0.88); }
-  100% { opacity: 0; transform: scale(1.28); }
+  0% { opacity: 0.78; transform: scale(0.86); }
+  100% { opacity: 0; transform: scale(1.36); }
 }
 @keyframes splashUp {
   to { opacity: 1; transform: translateY(0); }
@@ -1209,15 +1223,15 @@ body.is-faculty .user-chip.faculty {
 
 /* Smooth App & Staggered Card Entrances */
 .login-card-minimal {
-  animation: cardRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cardRise 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .board-top, .toolbar-minimal {
-  animation: cardRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cardRise 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .toolbar-minimal { animation-delay: 0.06s; }
 .issue-card {
-  animation: cardRise 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(min(var(--i, 0), 6) * 55ms);
+  animation: cardRise 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 6) * 60ms);
 }
 @keyframes cardRise {
   from { opacity: 0; transform: translateY(14px); }
@@ -1245,14 +1259,14 @@ body.is-faculty .user-chip.faculty {
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* Accessibility: respect Reduced Motion */
+/* Accessibility: gentle static splash fade under Reduced Motion (never hides unexpectedly) */
 @media (prefers-reduced-motion: reduce) {
-  .splash-screen, .splash-svg, .splash-shield, .splash-check, .splash-ring,
-  .splash-title, .splash-sub, .splash-bar-fill,
+  .splash-shield, .splash-check { stroke-dashoffset: 0 !important; animation: none !important; }
+  .splash-title, .splash-sub, .splash-skip { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .splash-ring { display: none !important; }
+  .splash-bar-fill { width: 100% !important; animation: none !important; }
   .login-card-minimal, .board-top, .toolbar-minimal, .issue-card,
   .vote-btn.just-voted, .mobile-fab {
     animation: none !important;
-    transition: none !important;
   }
-  .splash-screen { display: none !important; }
 }

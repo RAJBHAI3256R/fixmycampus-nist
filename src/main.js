@@ -765,13 +765,11 @@ function closeReportModal() {
 function initSplash() {
   const el = $("splash-screen");
   if (!el) return;
-  const force = new URLSearchParams(window.location.search).has("splash");
-  if (sessionStorage.getItem("nist_splash_seen") && !force) { el.remove(); return; }
-  sessionStorage.setItem("nist_splash_seen", "1");
   let done = false;
   const hide = () => { if (done) return; done = true; el.classList.add("splash-hide"); setTimeout(() => el.remove(), 460); };
   el.addEventListener("click", hide);
-  setTimeout(hide, 1180);
+  el.addEventListener("touchstart", hide, { passive: true });
+  setTimeout(hide, 1850);
 }
 
 function init() {
