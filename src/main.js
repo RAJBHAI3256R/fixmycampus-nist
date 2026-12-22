@@ -462,12 +462,12 @@ function renderApp() {
     return;
   }
 
-  grid.innerHTML = list.map((i) => {
+  grid.innerHTML = list.map((i, idx) => {
     const sm = statusMeta(i.status);
     const remarkCls = i.status === 'In Progress' ? 'progress' : i.status === 'Rejected' ? 'rejected' : '';
     const rollTag = i.studentRoll ? `<strong class="mono">${esc(i.studentRoll)}</strong> · ` : '';
     return `
-      <article class="issue-card">
+      <article class="issue-card" style="--i:${idx}">
         <div class="card-photo-wrap" data-open="${esc(i.id)}">
           <img src="${esc(i.photo || 'assets/samples/light.jpg')}" alt="${esc(i.title)}" loading="lazy" />
           <div class="photo-overlay-top">
@@ -762,7 +762,20 @@ function closeReportModal() {
 }
 
 // ================= INIT =================
+function initSplash() {
+  const el = $("splash-screen");
+  if (!el) return;
+  const force = new URLSearchParams(window.location.search).has("splash");
+  if (sessionStorage.getItem("nist_splash_seen") && !force) { el.remove(); return; }
+  sessionStorage.setItem("nist_splash_seen", "1");
+  let done = false;
+  const hide = () => { if (done) return; done = true; el.classList.add("splash-hide"); setTimeout(() => el.remove(), 460); };
+  el.addEventListener("click", hide);
+  setTimeout(hide, 1180);
+}
+
 function init() {
+  initSplash();
   applyTheme();
   renderCategoryChips();
   updateAuthUI();
